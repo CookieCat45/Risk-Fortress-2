@@ -1678,7 +1678,6 @@ void ShowItemMenu(int client, int inspectTarget=INVALID_ENT)
 	
 	int flags = target == inspectTarget ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
 	char qualityName[32];
-	GetQualityName(Quality_Strange, qualityName, sizeof(qualityName), client);
 	ArrayList items = GetSortedItemList(_, _, true, true);
 	int item;
 	for (int i = 0; i < items.Length; i++)
@@ -1689,14 +1688,14 @@ void ShowItemMenu(int client, int inspectTarget=INVALID_ENT)
 			itemCount++;
 			GetItemName(item, itemName, sizeof(itemName), false, client);
 			IntToString(item, info, sizeof(info));
-			
+			GetQualityName(GetItemQuality(item), qualityName, sizeof(qualityName), client);
 			if (IsEquipmentItem(item))
 			{
 				FormatEx(buffer, sizeof(buffer), "%s [%s]", itemName, qualityName);
 			}
 			else
 			{
-				FormatEx(buffer, sizeof(buffer), "%s [%i]", itemName, GetPlayerItemCount(target, item, true));
+				FormatEx(buffer, sizeof(buffer), "%s [%i] (%s)", itemName, GetPlayerItemCount(target, item, true), qualityName);
 			}
 			
 			menu.AddItem(info, buffer, flags);
