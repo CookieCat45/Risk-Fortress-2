@@ -1101,6 +1101,11 @@
 		"en"		"rf2_extend_wait - Extends Waiting for Players time"
 	}
 	
+	"CmdSurvivorQueue"
+	{
+		"en"		"rf2_survivorqueue - Shows everyone's queue points for becoming a Survivor"
+	}
+	
 	"CmdDiscord"
 	{
 		"en"		"rf2_discord - Shows link to Risk Fortress 2 Discord in the chat"
