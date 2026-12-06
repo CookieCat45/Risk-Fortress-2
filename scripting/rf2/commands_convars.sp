@@ -149,6 +149,7 @@ void LoadCommandsAndCvars()
 	g_cvEnableGiantPainSounds = CreateConVar("rf2_enable_giant_pain_sounds", "0", "Enables giant robot pain voices", FCVAR_NOTIFY, true, 0.0);
 	IntToString(MaxClients, buffer, sizeof(buffer));
 	g_cvMaxBots = CreateConVar("rf2_max_bots", buffer, "Max number of bots allowed in the server", FCVAR_NOTIFY, true, 0.0);
+	g_cvCrateHoldOpenTime = CreateConVar("rf2_crate_hold_open_time", "0.0", "Seconds to hold Call for Medic on a crate to open it; tapping still cycles Multi-Crates. 0 to disable.", FCVAR_NOTIFY, true, 0.0);
 	
 	// Debug
 	RegAdminCmd("rf2_hiddenslot_test", Command_TestHiddenSlot, ADMFLAG_ROOT);

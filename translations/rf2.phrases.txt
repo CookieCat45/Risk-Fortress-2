@@ -1467,6 +1467,17 @@
 		"en"		"Choose an item first! (Call for Medic)"
 	}
 	
+	"HoldToOpenCrate"
+	{
+		"#format"	"{1:.1f}"
+		"en"		"Hold Call for Medic for {1}s to open, or hit it with your melee weapon."
+	}
+	
+	"OpeningCrate"
+	{
+		"en"		"Opening crate..."
+	}
+	
 	"ScavengerLordWarning"
 	{
 		"en"		"BEWARE!\nLord Scaventron is coming for you!"

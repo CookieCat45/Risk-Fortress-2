@@ -18,6 +18,7 @@ public const TFCond g_MannpowerRunes[] =
 void RefreshClient(int client, bool force=false)
 {
 	g_bPlayerViewingItemMenu[client] = false;
+	g_flCrateHoldStart[client] = 0.0;
 	g_bPlayerIsTeleporterBoss[client] = false;
 	g_bPlayerOpenedHelpMenu[client] = false;
 	g_bPlayerViewingItemDesc[client] = false;

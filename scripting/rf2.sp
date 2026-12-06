@@ -210,6 +210,8 @@ float g_flPlayerNextLawFireTime[MAXPLAYERS];
 float g_flPlayerWealthRingRadius[MAXPLAYERS];
 float g_flPlayerJetpackEndTime[MAXPLAYERS];
 float g_flBlockMedicCall[MAXPLAYERS];
+float g_flCrateHoldStart[MAXPLAYERS];
+int g_iCrateHoldRef[MAXPLAYERS];
 float g_flBannerSwitchTime[MAXPLAYERS];
 float g_flPlayerHawkHasteCooldown[MAXPLAYERS];
 float g_flPlayerOSPTime[MAXPLAYERS];
@@ -446,6 +448,7 @@ ConVar g_cvAggressiveRestarting;
 ConVar g_cvGamePlayedCount;
 ConVar g_cvEnableGiantPainSounds;
 ConVar g_cvMaxBots;
+ConVar g_cvCrateHoldOpenTime;
 ConVar g_cvDebugNoMapChange;
 ConVar g_cvDebugShowDifficultyCoeff;
 ConVar g_cvDebugDontEndGame;
@@ -5329,13 +5332,17 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 	{
 		//add a delay, so if you call E it doesnt do the voice menu one, though keep the voice menu one for really epic cfg nerds.
 		g_flBlockMedicCall[client] = GetTickedTime() + 0.5;
-		return OnCallForMedic(client);
+		return OnCallForMedic(client, true);
+	}
+	else if (StrEqual(buffer, "-helpme_server", false))
+	{
+		CrateHold_Release(client);
 	}
 	
 	return Plugin_Continue;
 }
 
-Action OnCallForMedic(int client)
+Action OnCallForMedic(int client, bool canHold=false)
 {
 	if (!IsPlayerAlive(client))
 	{
@@ -5378,6 +5385,12 @@ Action OnCallForMedic(int client)
 			obj.GetAbsOrigin(pos);
 			if (GetVectorDistance(endPos, pos, true) <= sq(range))
 			{
+				if (canHold && g_cvCrateHoldOpenTime.FloatValue > 0.0 && RF2_Object_Crate(obj.index).IsValid() && obj.Active)
+				{
+					CrateHold_Start(client, RF2_Object_Crate(obj.index));
+					return Plugin_Handled;
+				}
+				
 				Call_StartForward(obj.OnInteractForward);
 				Call_PushCell(client);
 				Call_PushCell(obj);
@@ -8941,6 +8954,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float veloc
 		return Plugin_Continue;
 	
 	bool bot = IsFakeClient(client);
+	if (!bot && g_flCrateHoldStart[client] > 0.0)
+	{
+		CrateHold_Think(client);
+	}
+	
 	if (!bot)
 	{
 		if (buttons)
