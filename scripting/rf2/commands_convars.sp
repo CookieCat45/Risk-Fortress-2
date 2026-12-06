@@ -822,7 +822,7 @@ public Action Command_SurvivorQueue(int client, int args)
 	players.SortCustom(SortSurvivorListByPoints2);
 	int player;
 	char info[16], display[256];
-	Menu menu = new Menu(Menu_SurvivorQueue, MENU_ACTIONS_DEFAULT|MenuAction_Display|MenuAction_DisplayItem);
+	Menu menu = new Menu(Menu_SurvivorQueue, MENU_ACTIONS_DEFAULT|MenuAction_Display);
 	for (int i = 0; i < players.Length; i++)
 	{
 		player = players.Get(i);
@@ -865,14 +865,6 @@ public int Menu_SurvivorQueue(Menu menu, MenuAction action, int param1, int para
 		case MenuAction_Display:
 		{
 			view_as<Panel>(param2).SetTitle(FormatR("%T", "SurvivorQueueTitle", param1));
-		}
-		case MenuAction_DisplayItem:
-		{
-			char display[64];
-			menu.GetItem(param2, "", 0, _, display, sizeof(display));
-			char buffer[256];
-			FormatEx(buffer, sizeof(buffer), "%T", display, param1);
-			return RedrawMenuItem(buffer);
 		}
 		case MenuAction_End:
 		{
