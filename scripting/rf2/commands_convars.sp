@@ -37,6 +37,7 @@ void LoadCommandsAndCvars()
 	RegAdminCmd("rf2_testvote", Command_TestVote, ADMFLAG_ROOT);
 	
 	RegConsoleCmd("rf2_settings", Command_ClientSettings, "Configure your personal settings.");
+	RegConsoleCmd("rf2_howfar", Command_HowFar, "Compare item counts, share limits and metals between Survivors.");
 	RegConsoleCmd("rf2_items", Command_Items, "Opens the Survivor item management menu. TAB+E can be used to open this menu as well.");
 	RegConsoleCmd("rf2_endlevel", Command_EndLevel, "Starts the vote to end the level in Tank Destruction mode.");
 	RegConsoleCmd("rf2_reset_tutorial", Command_ResetTutorial, "Resets the tutorial.");
@@ -2140,6 +2141,80 @@ public int Menu_Tutorial(Menu menu, MenuAction action, int param1, int param2)
 		}
 	}
 
+	return 0;
+}
+
+public Action Command_HowFar(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (client == 0)
+	{
+		RF2_ReplyToCommand(client, "%t", "OnlyInGame");
+		return Plugin_Handled;
+	}
+	
+	ArrayList survivors = new ArrayList(2);
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsClientInGame(i) || !IsPlayerSurvivor(i, false))
+			continue;
+		
+		int row[2];
+		row[0] = GetPlayerTotalItems(i);
+		row[1] = i;
+		survivors.PushArray(row);
+	}
+	
+	if (survivors.Length == 0)
+	{
+		delete survivors;
+		RF2_ReplyToCommand(client, "%t", "CannotBeUsed");
+		return Plugin_Handled;
+	}
+	
+	survivors.SortCustom(SortHowFarRows);
+	Menu menu = new Menu(Menu_HowFar);
+	menu.SetTitle("%T", "HowFarTitle", client);
+	char line[192];
+	bool sharing = IsItemSharingEnabled();
+	for (int r = 0; r < survivors.Length; r++)
+	{
+		int i = survivors.Get(r, 1);
+		int index = RF2_GetSurvivorIndex(i);
+		FormatEx(line, sizeof(line), "%s%N: %T", i == client ? "> " : "", i, "HowFarItems", client, survivors.Get(r, 0));
+		if (sharing && g_iPlayerItemLimit[index] > 0)
+		{
+			Format(line, sizeof(line), "%s | %T", line, "HowFarShare", client, 
+				g_iPlayerItemsTaken[index], g_iPlayerItemLimit[index], imax(0, g_iPlayerItemLimit[index] - g_iPlayerItemsTaken[index]));
+		}
+		
+		Format(line, sizeof(line), "%s | %T", line, "HowFarMetals", client,
+			GetPlayerItemCount(i, Item_ScrapMetal, true, true), GetPlayerItemCount(i, Item_ReclaimedMetal, true, true),
+			GetPlayerItemCount(i, Item_RefinedMetal, true, true), GetPlayerItemCount(i, Item_HauntedKey, true, true));
+		menu.AddItem("", line, ITEMDRAW_DISABLED);
+	}
+	
+	delete survivors;
+	menu.Display(client, 30);
+	return Plugin_Handled;
+}
+
+static int SortHowFarRows(int index1, int index2, ArrayList array, Handle hndl)
+{
+	int a = array.Get(index1, 0), b = array.Get(index2, 0);
+	return a == b ? 0 : (a > b ? -1 : 1);
+}
+
+static int Menu_HowFar(Menu menu, MenuAction action, int param1, int param2)
+{
+	if (action == MenuAction_End)
+		delete menu;
+	
 	return 0;
 }
 

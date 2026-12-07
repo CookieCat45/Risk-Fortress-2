@@ -3196,6 +3196,19 @@ bool PlayerHasItem(int client, int item, bool allowMinions=false, bool allowDead
 	return (GetPlayerItemCount(client, item, allowMinions, allowDead) > 0);
 }
 
+// Items held, excluding metals, keys and the Strange slot
+int GetPlayerTotalItems(int client)
+{
+	int total;
+	for (int i = 1; i < GetTotalItems(); i++)
+	{
+		if (!IsScrapItem(i) && !IsEquipmentItem(i))
+			total += GetPlayerItemCount(client, i, true, true);
+	}
+	
+	return total;
+}
+
 bool IsScrapItem(int item)
 {
 	return item == Item_ScrapMetal || item == Item_ReclaimedMetal || item == Item_RefinedMetal || item == Item_HauntedKey;
