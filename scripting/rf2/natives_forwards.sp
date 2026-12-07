@@ -24,6 +24,7 @@ void LoadNatives()
 	CreateNative("RF2_GetItemProcCoeff", Native_GetItemProcCoeff);
 	CreateNative("RF2_GetItemQuality", Native_GetItemQuality);
 	CreateNative("RF2_GetItemName", Native_GetItemName);
+	CreateNative("RF2_GetItemSectionName", Native_GetItemSectionName);
 	CreateNative("RF2_GetTotalItems", Native_GetTotalItems);
 	CreateNative("RF2_FindCustomItem", Native_FindCustomItem);
 	CreateNative("RF2_GivePlayerItem", Native_GivePlayerItem);
@@ -201,6 +202,17 @@ public any Native_GetItemName(Handle plugin, int numParams)
 	int cells = GetItemName(GetNativeCell(1), buffer, size, false, GetNativeCell(4));
 	SetNativeString(2, buffer, size);
 	return cells;
+}
+
+public any Native_GetItemSectionName(Handle plugin, int numParams)
+{
+	int item = GetNativeCell(1);
+	if (item <= Item_Null || item >= GetTotalItems())
+		return 0;
+	
+	int written;
+	SetNativeString(2, g_szItemSectionName[item], GetNativeCell(3), true, written);
+	return written;
 }
 
 public any Native_GetTotalItems(Handle plugin, int numParams)

@@ -363,6 +363,16 @@ native int RF2_GetItemQuality(int item);
 native int RF2_GetItemName(int item, char[] buffer, int size, int client=LANG_SERVER);
 
 /**
+ * Gets the item's config section name, a stable identifier across versions.
+ *
+ * @param item			Item index.
+ * @param buffer		Buffer to store the name.
+ * @param size			Size of the buffer.
+ * @return				Number of bytes written, or 0 if the item index is invalid.
+ */
+native int RF2_GetItemSectionName(int item, char[] buffer, int size);
+
+/**
  * Returns the total number of items that are currently loaded.
  *
  * @return		Number of items loaded.
@@ -851,6 +861,7 @@ public void __pl_rf2_SetNTVOptional()
 	MarkNativeAsOptional("RF2_CalcItemMod_Reciprocal");
 	MarkNativeAsOptional("RF2_GetItemMod");
 	MarkNativeAsOptional("RF2_GetItemName");
+	MarkNativeAsOptional("RF2_GetItemSectionName");
 	MarkNativeAsOptional("RF2_RandChanceInt");
 	MarkNativeAsOptional("RF2_RandChanceFloat");
 	MarkNativeAsOptional("RF2_RandChanceIntEx");
