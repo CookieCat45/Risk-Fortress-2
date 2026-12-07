@@ -1740,24 +1740,6 @@
 	
 	"HowFarTitle"
 	{
-		"en"		"Survivor items (share = taken/limit this stage, spare = left to take)\nMetals = Scrap/Reclaimed/Refined, Keys = Gargoyle Keys"
-	}
-	
-	"HowFarItems"
-	{
-		"#format"	"{1:d}"
-		"en"		"{1} items"
-	}
-	
-	"HowFarShare"
-	{
-		"#format"	"{1:d},{2:d},{3:d}"
-		"en"		"share {1}/{2}, {3} spare"
-	}
-	
-	"HowFarMetals"
-	{
-		"#format"	"{1:d},{2:d},{3:d},{4:d}"
-		"en"		"metals {1}/{2}/{3}, {4} keys"
+		"en"		"Items (Scrap) Taken/Limit this stage"
 	}
 }

@@ -2186,16 +2186,10 @@ public Action Command_HowFar(int client, int args)
 	{
 		int i = survivors.Get(r, 1);
 		int index = RF2_GetSurvivorIndex(i);
-		FormatEx(line, sizeof(line), "%s%N: %T", i == client ? "> " : "", i, "HowFarItems", client, survivors.Get(r, 0));
+		FormatEx(line, sizeof(line), "%s%N: %d (%d)", i == client ? "> " : "", i,
+			survivors.Get(r, 0), GetPlayerItemCount(i, Item_ScrapMetal, true, true));
 		if (sharing && g_iPlayerItemLimit[index] > 0)
-		{
-			Format(line, sizeof(line), "%s | %T", line, "HowFarShare", client, 
-				g_iPlayerItemsTaken[index], g_iPlayerItemLimit[index], imax(0, g_iPlayerItemLimit[index] - g_iPlayerItemsTaken[index]));
-		}
-		
-		Format(line, sizeof(line), "%s | %T", line, "HowFarMetals", client,
-			GetPlayerItemCount(i, Item_ScrapMetal, true, true), GetPlayerItemCount(i, Item_ReclaimedMetal, true, true),
-			GetPlayerItemCount(i, Item_RefinedMetal, true, true), GetPlayerItemCount(i, Item_HauntedKey, true, true));
+			Format(line, sizeof(line), "%s %d/%d", line, g_iPlayerItemsTaken[index], g_iPlayerItemLimit[index]);
 		menu.AddItem("", line, ITEMDRAW_DISABLED);
 	}
 	
