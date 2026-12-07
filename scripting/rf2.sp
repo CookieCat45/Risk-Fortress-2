@@ -4093,7 +4093,7 @@ public Action Timer_PlayerHud(Handle timer)
 		SetGlobalTransTarget(i);
 		if (g_bWaitingForPlayers)
 		{
-			static char text[128];
+			static char text[512];
 			static int color[4];
 			int totalPlayers = GetTotalHumans(false);
 			int connectedPlayers = GetTotalHumans(true);
@@ -4112,6 +4112,7 @@ public Action Timer_PlayerHud(Handle timer)
 				color[2] = 255;
 				color[3] = 255;
 				FormatEx(text, sizeof(text), "%t", "WaitingForPlayers", connectedPlayers, totalPlayers);
+				AppendLoadingPlayerNames(text, sizeof(text));
 			}
 			
 			SetHudTextParams(-1.0, 0.4, 0.15, color[0], color[1], color[2], color[3]);

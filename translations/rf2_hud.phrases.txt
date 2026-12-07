@@ -6,6 +6,17 @@
         "en"        "Players Connected: {1}/{2}"
     }
     
+    "WaitingOn"
+    {
+        "en"        "Waiting on:"
+    }
+    
+    "WaitingOnMore"
+    {
+        "#format"   "{1:d}"
+        "en"        "+{1} more"
+    }
+    
     "WaitingForPlayersReady"
     {
         "en"        "Ready to Start\nType /rf2_skipwait"

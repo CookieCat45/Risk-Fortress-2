@@ -253,6 +253,32 @@ int GetNearestPlayer(float pos[3], float minDist=-1.0, float maxDist=-1.0, int t
 	return nearestPlayer;
 }
 
+// Appends the names of humans still loading in
+void AppendLoadingPlayerNames(char[] buffer, int size)
+{
+	const int maxNames = 5;
+	char name[MAX_NAME_LENGTH];
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsClientConnected(i) || IsClientInGame(i) || IsFakeClient(i))
+			continue;
+		
+		if (count < maxNames && GetClientName(i, name, sizeof(name)))
+		{
+			if (count == 0)
+				Format(buffer, size, "%s\n%t %s", buffer, "WaitingOn", name);
+			else
+				Format(buffer, size, "%s, %s", buffer, name);
+		}
+		
+		count++;
+	}
+	
+	if (count > maxNames)
+		Format(buffer, size, "%s %t", buffer, "WaitingOnMore", count - maxNames);
+}
+
 int GetTotalHumans(bool inGameOnly=true)
 {
 	int count;
