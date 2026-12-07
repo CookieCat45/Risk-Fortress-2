@@ -229,9 +229,10 @@ native int RF2_GetSurvivorLevel(int client);
  * @param client		Player index.
  * @param item			Item index.
  * @param allowMinions	If false, will always return 0 if the player is a minion.
+ * @param allowDead		If false, will always return 0 if the player is dead.
  * @return				Amount of the item, or -1 if item index is invalid.
  */
-native int RF2_GetPlayerItemAmount(int client, int item, bool allowMinions=false);
+native int RF2_GetPlayerItemAmount(int client, int item, bool allowMinions=false, bool allowDead=false);
 
 /**
  * Calculates an item modifier. Uses the formula N*M where N is the number of items and M is the item modifier.
@@ -349,6 +350,17 @@ native float RF2_GetItemProcCoeff(int item);
  * @return				Item quality.
  */
 native int RF2_GetItemQuality(int item);
+
+/**
+ * Gets the display name of the item, without color tags or unusual effect.
+ *
+ * @param item			Item index.
+ * @param buffer		Buffer to store the name.
+ * @param size			Size of the buffer.
+ * @param client		Client whose language to use, or LANG_SERVER.
+ * @return				Number of cells written.
+ */
+native int RF2_GetItemName(int item, char[] buffer, int size, int client=LANG_SERVER);
 
 /**
  * Returns the total number of items that are currently loaded.
@@ -838,6 +850,7 @@ public void __pl_rf2_SetNTVOptional()
 	MarkNativeAsOptional("RF2_CalcItemMod_Hyperbolic");
 	MarkNativeAsOptional("RF2_CalcItemMod_Reciprocal");
 	MarkNativeAsOptional("RF2_GetItemMod");
+	MarkNativeAsOptional("RF2_GetItemName");
 	MarkNativeAsOptional("RF2_RandChanceInt");
 	MarkNativeAsOptional("RF2_RandChanceFloat");
 	MarkNativeAsOptional("RF2_RandChanceIntEx");
