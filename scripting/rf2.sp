@@ -449,6 +449,7 @@ ConVar g_cvGamePlayedCount;
 ConVar g_cvEnableGiantPainSounds;
 ConVar g_cvMaxBots;
 ConVar g_cvCrateHoldOpenTime;
+ConVar g_cvItemForgetHintTime;
 ConVar g_cvUnderworldAllSurvivors;
 ConVar g_cvDebugNoMapChange;
 ConVar g_cvDebugShowDifficultyCoeff;

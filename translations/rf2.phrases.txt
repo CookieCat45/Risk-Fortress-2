@@ -1762,4 +1762,10 @@
 	{
 		"en"		"Items by quality: {normal}Normal {genuine}Genuine {unusual}Unusual {collectors}Collector's {haunted}Haunted{default} (Scrap)"
 	}
+	
+	"ForgotItemHint"
+	{
+		"#format"	"{1:s}"
+		"en"		"Did you forget to pick up {1}?"
+	}
 }

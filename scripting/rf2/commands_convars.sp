@@ -151,6 +151,7 @@ void LoadCommandsAndCvars()
 	IntToString(MaxClients, buffer, sizeof(buffer));
 	g_cvMaxBots = CreateConVar("rf2_max_bots", buffer, "Max number of bots allowed in the server", FCVAR_NOTIFY, true, 0.0);
 	g_cvCrateHoldOpenTime = CreateConVar("rf2_crate_hold_open_time", "0.0", "Seconds to hold Call for Medic on a crate to open it; tapping still cycles Multi-Crates. 0 to disable.", FCVAR_NOTIFY, true, 0.0);
+	g_cvItemForgetHintTime = CreateConVar("rf2_item_forget_hint_time", "30.0", "Seconds an item a player spawned can sit on the ground before they get a reminder to pick it up. 0 to disable.", FCVAR_NOTIFY, true, 0.0);
 	g_cvUnderworldAllSurvivors = CreateConVar("rf2_underworld_all_survivors", "0", "If nonzero, every player spawns as a Survivor in the Underworld, ignoring rf2_max_survivors.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	
 	// Debug
