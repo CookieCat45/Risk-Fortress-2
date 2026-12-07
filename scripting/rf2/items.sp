@@ -3196,13 +3196,13 @@ bool PlayerHasItem(int client, int item, bool allowMinions=false, bool allowDead
 	return (GetPlayerItemCount(client, item, allowMinions, allowDead) > 0);
 }
 
-// Items held, excluding metals, keys and the Strange slot
-int GetPlayerTotalItems(int client)
+// Items held, excluding metals, keys and the Strange slot; optionally of one quality
+int GetPlayerTotalItems(int client, int quality=Quality_None)
 {
 	int total;
 	for (int i = 1; i < GetTotalItems(); i++)
 	{
-		if (!IsScrapItem(i) && !IsEquipmentItem(i))
+		if (!IsScrapItem(i) && !IsEquipmentItem(i) && (quality == Quality_None || GetItemQuality(i) == quality))
 			total += GetPlayerItemCount(client, i, true, true);
 	}
 	

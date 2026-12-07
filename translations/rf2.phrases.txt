@@ -1740,6 +1740,6 @@
 	
 	"HowFarTitle"
 	{
-		"en"		"Items (Scrap) Taken/Limit this stage"
+		"en"		"Items by quality: {normal}Normal {genuine}Genuine {unusual}Unusual {collectors}Collector's {haunted}Haunted{default} (Scrap)"
 	}
 }

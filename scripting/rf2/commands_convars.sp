@@ -2178,23 +2178,24 @@ public Action Command_HowFar(int client, int args)
 	}
 	
 	survivors.SortCustom(SortHowFarRows);
-	Menu menu = new Menu(Menu_HowFar);
-	menu.SetTitle("%T", "HowFarTitle", client);
-	char line[192];
-	bool sharing = IsItemSharingEnabled();
+	RF2_PrintToChat(client, "%t", "HowFarTitle");
+	static const int qualities[] = {Quality_Normal, Quality_Genuine, Quality_Unusual, Quality_Collectors, Quality_Haunted};
+	char line[256], tag[32];
 	for (int r = 0; r < survivors.Length; r++)
 	{
 		int i = survivors.Get(r, 1);
-		int index = RF2_GetSurvivorIndex(i);
-		FormatEx(line, sizeof(line), "%s%N: %d (%d)", i == client ? "> " : "", i,
-			survivors.Get(r, 0), GetPlayerItemCount(i, Item_ScrapMetal, true, true));
-		if (sharing && g_iPlayerItemLimit[index] > 0)
-			Format(line, sizeof(line), "%s %d/%d", line, g_iPlayerItemsTaken[index], g_iPlayerItemLimit[index]);
-		menu.AddItem("", line, ITEMDRAW_DISABLED);
+		FormatEx(line, sizeof(line), "%s%N:", i == client ? "{yellow}> {default}" : "", i);
+		for (int q = 0; q < sizeof(qualities); q++)
+		{
+			GetQualityColorTag(qualities[q], tag, sizeof(tag));
+			Format(line, sizeof(line), "%s %s%d", line, tag, GetPlayerTotalItems(i, qualities[q]));
+		}
+		
+		Format(line, sizeof(line), "%s{default} (%d)", line, GetPlayerItemCount(i, Item_ScrapMetal, true, true));
+		CPrintToChat(client, "%s", line);
 	}
 	
 	delete survivors;
-	menu.Display(client, 30);
 	return Plugin_Handled;
 }
 
@@ -2202,14 +2203,6 @@ static int SortHowFarRows(int index1, int index2, ArrayList array, Handle hndl)
 {
 	int a = array.Get(index1, 0), b = array.Get(index2, 0);
 	return a == b ? 0 : (a > b ? -1 : 1);
-}
-
-static int Menu_HowFar(Menu menu, MenuAction action, int param1, int param2)
-{
-	if (action == MenuAction_End)
-		delete menu;
-	
-	return 0;
 }
 
 public Action Command_ForfeitItems(int client, int args)
