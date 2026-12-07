@@ -63,7 +63,7 @@ void LoadCommandsAndCvars()
 	CreateConVar("rf2_plugin_version", PLUGIN_VERSION, "Plugin version. Don't touch this please.", FCVAR_NOTIFY|FCVAR_DONTRECORD);
 	char buffer[8];
 	IntToString(MAX_SURVIVORS, buffer, sizeof(buffer));
-	g_cvMaxSurvivors = CreateConVar("rf2_max_survivors", buffer, "Max number of Survivors that can be in the game.", FCVAR_NOTIFY, true, 1.0, true, float(MAX_SURVIVORS));
+	g_cvMaxSurvivors = CreateConVar("rf2_max_survivors", buffer, "Max number of Survivors that can be in the game.", FCVAR_NOTIFY, true, 1.0, true, float(MAXPLAYERS-1));
 	g_cvMaxHumanPlayers = CreateConVar("rf2_human_player_limit", "8", "Max number of human players allowed in the server.", FCVAR_NOTIFY, true, 1.0, true, float(MaxClients));
 	g_cvGameResetTime = CreateConVar("rf2_max_wait_time", "600", "If the game has already began, amount of time in seconds to wait for players to join before restarting. 0 to disable.", FCVAR_NOTIFY);
 	g_cvAlwaysSkipWait = CreateConVar("rf2_always_skip_wait", "0", "If nonzero, always skip the Waiting For Players sequence. Great for singleplayer.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
@@ -1906,9 +1906,10 @@ public Action Command_MakeSurvivor(int client, int args)
 	}
 	
 	int redCount = GetPlayersOnTeam(TEAM_SURVIVOR, true); 
-	if (redCount >= MAX_SURVIVORS)
+	int maxSurvivors = imax(g_cvMaxSurvivors.IntValue, MAX_SURVIVORS);
+	if (redCount >= maxSurvivors)
 	{
-		RF2_ReplyToCommand(client, "%t", "HitMaxSurvivors", MAX_SURVIVORS);
+		RF2_ReplyToCommand(client, "%t", "HitMaxSurvivors", maxSurvivors);
 		return Plugin_Handled;
 	}
 	
@@ -1933,7 +1934,7 @@ public Action Command_MakeSurvivor(int client, int args)
 				continue;
 			}
 			
-			for (int index = 0; index < MAX_SURVIVORS; index++)
+			for (int index = 0; index < maxSurvivors; index++)
 			{
 				if (!IsSurvivorIndexValid(index))
 				{
