@@ -3227,7 +3227,7 @@ int GetTotalItems()
 
 void AddItemToLogbook(int client, int item)
 {
-	if (item <= Item_Null || item >= Item_MaxValid || IsItemInLogbook(client, item))
+	if (item <= Item_Null || item >= GetTotalItems() || IsItemInLogbook(client, item))
 	{
 		return;
 	}
@@ -3249,7 +3249,7 @@ void AddItemToLogbook(int client, int item)
 
 bool IsItemInLogbook(int client, int item)
 {
-	if (item <= Item_Null || item >= Item_MaxValid || g_bItemExcludeFromLog[item] || GetItemLogSQL(client) == null)
+	if (item <= Item_Null || item >= GetTotalItems() || g_bItemExcludeFromLog[item] || GetItemLogSQL(client) == null)
 	{
 		return false;
 	}
