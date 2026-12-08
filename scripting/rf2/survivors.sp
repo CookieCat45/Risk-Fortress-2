@@ -670,7 +670,7 @@ int GetFreeSurvivorIndex()
 	return -1;
 }
 
-void UpdatePlayerXP(int client, float xpAmount=0.0)
+void UpdatePlayerXP(int client, float xpAmount=0.0, bool silent=false)
 {
 	if (IsSingleplayer(false))
 	{
@@ -681,7 +681,7 @@ void UpdatePlayerXP(int client, float xpAmount=0.0)
 	g_flPlayerXP[client] += xpAmount;
 	if (g_flPlayerXP[client] >= g_flPlayerNextLevelXP[client])
 	{
-		PlayerLevelUp(client);
+		PlayerLevelUp(client, silent);
 		
 		float xpRemaining = g_flPlayerXP[client] - g_flPlayerNextLevelXP[client];
 		float oldNextXP = g_flPlayerNextLevelXP[client];
@@ -691,7 +691,7 @@ void UpdatePlayerXP(int client, float xpAmount=0.0)
 		if (xpRemaining >= g_flPlayerNextLevelXP[client])
 		{
 			g_flPlayerXP[client] -= oldNextXP;
-			UpdatePlayerXP(client);
+			UpdatePlayerXP(client, _, silent);
 		}
 		else
 		{
@@ -705,10 +705,13 @@ void UpdatePlayerXP(int client, float xpAmount=0.0)
 	g_flSaveDataTotalXP[RF2_GetSurvivorIndex(client)] += xpAmount;
 }
 
-void PlayerLevelUp(int client)
+void PlayerLevelUp(int client, bool silent=false)
 {
 	int oldLevel = g_iPlayerLevel[client];
 	g_iPlayerLevel[client]++;
+	if (silent)
+		return;
+	
 	CalculatePlayerMaxHealth(client);
 	CalculatePlayerMiscStats(client);
 	RF2_PrintToChat(client, "%t", "YouLevelUp", oldLevel, g_iPlayerLevel[client]);

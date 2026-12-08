@@ -211,9 +211,18 @@ public any Native_LevelUpSurvivor(Handle plugin, int numParams)
 	if (!IsPlayerSurvivor(client, false))
 		return 0;
 	
+	int oldLevel = g_iPlayerLevel[client];
 	while (g_iPlayerLevel[client] < target)
 	{
-		UpdatePlayerXP(client, g_flPlayerNextLevelXP[client] - g_flPlayerXP[client]);
+		UpdatePlayerXP(client, g_flPlayerNextLevelXP[client] - g_flPlayerXP[client], true);
+	}
+	
+	// One stat refresh and chat line instead of one per level
+	if (g_iPlayerLevel[client] > oldLevel)
+	{
+		CalculatePlayerMaxHealth(client);
+		CalculatePlayerMiscStats(client);
+		RF2_PrintToChat(client, "%t", "YouLevelUp", oldLevel, g_iPlayerLevel[client]);
 	}
 	
 	return 0;
