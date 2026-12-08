@@ -1796,7 +1796,8 @@ void PrintKeyHintText(int client, const char[] format, any ...)
 	BfWrite userMessage = view_as<BfWrite>(StartMessageOne("KeyHintText", client));
 	if (userMessage)
 	{
-		char buffer[256];
+		// Engine limit is 255 bytes: count byte + string + null
+		char buffer[254];
 		SetGlobalTransTarget(client);
 		VFormat(buffer, sizeof(buffer), format, 3);
 		
