@@ -68,6 +68,9 @@ void LoadNatives()
 	CreateNative("RF2_DoExplosionEffect", Native_DoExplosionEffect);
 	CreateNative("RF2_GetGlobalProcCoeff", Native_GetGlobalProcCoeff);
 	CreateNative("RF2_SetGlobalProcCoeff", Native_SetGlobalProcCoeff);
+	CreateNative("RF2_IsItemInDropPool", Native_IsItemInDropPool);
+	CreateNative("RF2_GetRandomItem", Native_GetRandomItem);
+	CreateNative("RF2_LevelUpSurvivor", Native_LevelUpSurvivor);
 }
 
 void LoadForwards()
@@ -187,6 +190,32 @@ public any Native_GetGlobalProcCoeff(Handle plugin, int numParams)
 public any Native_SetGlobalProcCoeff(Handle plugin, int numParams)
 {
 	g_flDamageProc = GetNativeCell(1);
+	return 0;
+}
+
+public any Native_IsItemInDropPool(Handle plugin, int numParams)
+{
+	int item = GetNativeCell(1);
+	return item > Item_Null && item < GetTotalItems() && g_bItemInDropPool[item];
+}
+
+public any Native_GetRandomItem(Handle plugin, int numParams)
+{
+	return GetRandomItemEx(GetNativeCell(1));
+}
+
+public any Native_LevelUpSurvivor(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int target = g_iPlayerLevel[client] + GetNativeCell(2);
+	if (!IsPlayerSurvivor(client, false))
+		return 0;
+	
+	while (g_iPlayerLevel[client] < target)
+	{
+		UpdatePlayerXP(client, g_flPlayerNextLevelXP[client] - g_flPlayerXP[client]);
+	}
+	
 	return 0;
 }
 
