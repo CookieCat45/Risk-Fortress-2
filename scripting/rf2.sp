@@ -6745,6 +6745,7 @@ public void OnEntityDestroyed(int entity)
 				g_hPlayerExtraSentryList[builder].Erase(index);
 			}
 			
+			/*
 			if (!IsSentryDisposable(entity) && !IsBuildingCarried(entity, true))
 			{
 				int activeWep = GetActiveWeapon(builder);
@@ -6768,6 +6769,7 @@ public void OnEntityDestroyed(int entity)
 					}
 				}
 			}
+			*/
 		}
 	}
 	else if (RF2_Item(entity).IsValid())

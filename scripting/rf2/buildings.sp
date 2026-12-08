@@ -139,6 +139,7 @@ TFObjectType TF2_GetObjectType2(int entity)
 void SetSentryBuildState(int client, bool state)
 {
 	// if main sentry is built, reduce cost for disposables
+	/*
 	int wrench = GetPlayerWeaponSlot(client, WeaponSlot_Melee);
 	if (wrench != INVALID_ENT)
 	{
@@ -157,6 +158,7 @@ void SetSentryBuildState(int client, bool state)
 			}
 		}
 	}
+	*/
 	
 	int entity = MaxClients+1;
 	while ((entity = FindEntityByClassname(entity, "obj_sentrygun")) != INVALID_ENT)
