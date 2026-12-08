@@ -681,6 +681,21 @@
 		"en"		"!!! You are about to COMPLETELY EMPTY YOUR ENTIRE INVENTORY and give all of your items to other players !!!\nAre you absolutely sure you want to do this?"
 	}
 	
+	"ForfeitNotSurvivor"
+	{
+		"en"		"Only Survivors can forfeit their items."
+	}
+	
+	"ForfeitNoDropping"
+	{
+		"en"		"Items can't be dropped or forfeited on this map."
+	}
+	
+	"ForfeitNoRecipients"
+	{
+		"en"		"There are no other Survivors to give your items to."
+	}
+	
 	"ForfeitDisallowed"
 	{
 		"#format"	"{1:d}"

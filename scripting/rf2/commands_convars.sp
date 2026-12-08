@@ -2226,9 +2226,21 @@ public Action Command_ForfeitItems(int client, int args)
 		return Plugin_Handled;
 	}
 	
-	if (g_bDisableItemDropping || !IsPlayerSurvivor(client, false) || IsSingleplayer(false) || GetPlayersOnTeam(TEAM_SURVIVOR) <= 1)
+	if (!IsPlayerSurvivor(client, false))
 	{
-		RF2_ReplyToCommand(client, "%t", "CannotBeUsed");
+		RF2_ReplyToCommand(client, "%t", "ForfeitNotSurvivor");
+		return Plugin_Handled;
+	}
+	
+	if (g_bDisableItemDropping)
+	{
+		RF2_ReplyToCommand(client, "%t", "ForfeitNoDropping");
+		return Plugin_Handled;
+	}
+	
+	if (IsSingleplayer(false) || GetPlayersOnTeam(TEAM_SURVIVOR) <= 1)
+	{
+		RF2_ReplyToCommand(client, "%t", "ForfeitNoRecipients");
 		return Plugin_Handled;
 	}
 	
