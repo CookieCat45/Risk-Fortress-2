@@ -261,7 +261,7 @@ void AppendLoadingPlayerNames(char[] buffer, int size)
 	int count;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientConnected(i) || IsClientInGame(i) || IsFakeClient(i))
+		if (!IsLoadingPlayerAwaited(i))
 			continue;
 		
 		if (count < maxNames && GetClientName(i, name, sizeof(name)))
@@ -277,6 +277,27 @@ void AppendLoadingPlayerNames(char[] buffer, int size)
 	
 	if (count > maxNames)
 		Format(buffer, size, "%s %t", buffer, "WaitingOnMore", count - maxNames);
+}
+
+// Mid-run, only players with a saved inventory hold up the start
+bool IsLoadingPlayerAwaited(int client)
+{
+	if (!IsClientConnected(client) || IsClientInGame(client) || IsFakeClient(client))
+		return false;
+	
+	return !g_bGameInitialized || FindSavedInventoryIndex(client) != -1;
+}
+
+int GetAwaitedLoadingPlayers()
+{
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsLoadingPlayerAwaited(i))
+			count++;
+	}
+	
+	return count;
 }
 
 int GetTotalHumans(bool inGameOnly=true)
@@ -1927,7 +1948,7 @@ void OnPlayerEnterAFK(int client)
 
 bool ArePlayersConnecting()
 {
-	return GetTotalHumans(false) > GetTotalHumans(true);
+	return GetAwaitedLoadingPlayers() > 0;
 }
 
 bool IsValidClient(int client)

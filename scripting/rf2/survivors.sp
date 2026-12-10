@@ -848,7 +848,7 @@ void SpawnMinion(int client)
 	}
 }
 
-int PickInventoryIndex(int client)
+int FindSavedInventoryIndex(int client)
 {
 	int index = -1;
 	char steamId[MAX_AUTHID_LENGTH], name[MAX_NAME_LENGTH];
@@ -865,6 +865,12 @@ int PickInventoryIndex(int client)
 		g_hPlayerNameToInventoryIndex.GetValue(name, index);
 	}
 	
+	return index;
+}
+
+int PickInventoryIndex(int client)
+{
+	int index = FindSavedInventoryIndex(client);
 	if (index == -1) // we don't have an inventory, pick an empty one
 	{
 		for (int i = 0; i < MAX_INVENTORIES; i++)
