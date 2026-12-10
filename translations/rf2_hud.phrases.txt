@@ -17,6 +17,12 @@
         "en"        "+{1} more"
     }
     
+    "WaitingStartAnyway"
+    {
+        "#format"   "{1:d},{2:02d}"
+        "en"        "Starting in {1}:{2} anyway unless you type /rf2_extendwait"
+    }
+    
     "WaitingForPlayersReady"
     {
         "en"        "Ready to Start\nType /rf2_skipwait"

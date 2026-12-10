@@ -74,6 +74,7 @@ bool g_bItemSharingDisabledForMap;
 int g_iFileTime;
 int g_iGargoyleKeyCost = 1;
 float g_flWaitRestartTime;
+float g_flWaitEndTime;
 float g_flNextAutoReloadCheckTime;
 float g_flAutoReloadTime;
 float g_flCurrentCostMult;
@@ -4113,6 +4114,9 @@ public Action Timer_PlayerHud(Handle timer)
 				color[3] = 255;
 				FormatEx(text, sizeof(text), "%t", "WaitingForPlayers", connectedPlayers, totalPlayers);
 				AppendLoadingPlayerNames(text, sizeof(text));
+				int waitLeft = RoundToCeil(g_flWaitEndTime - GetGameTime());
+				if (waitLeft > 0)
+					Format(text, sizeof(text), "%s\n%t", text, "WaitingStartAnyway", waitLeft / 60, waitLeft % 60);
 			}
 			
 			SetHudTextParams(-1.0, 0.4, 0.15, color[0], color[1], color[2], color[3]);
@@ -6383,6 +6387,7 @@ public void TF2_OnWaitingForPlayersStart()
 	GameRules_SetPropFloat("m_flNextRespawnWave", GetGameTime()+999999.0, 2);
 	GameRules_SetPropFloat("m_flNextRespawnWave", GetGameTime()+999999.0, 3);
 	g_bWaitingForPlayers = true;
+	g_flWaitEndTime = GetGameTime() + FindConVar("mp_waitingforplayers_time").FloatValue;
 	CreateTimer(0.1, Timer_GameRulesOutputDelay, _, TIMER_FLAG_NO_MAPCHANGE); // Delay to ensure map logic runs properly
 	PrintToServer("%T", "WaitingStart", LANG_SERVER);
 }
