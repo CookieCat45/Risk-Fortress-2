@@ -64,9 +64,9 @@ static int Update(RF2_ProvidenceMainAction action, RF2_Providence boss, float in
                 delete allowedAttacks;
                 boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", 1.0);
                 bool closeEnough = true;
-                if (attack != ProvidenceAttack_SpinDash)
+                if (attack != ProvidenceAttack_SpinDash && boss.BaseNpc.flRunSpeed >= 350.0)
                 {
-                    // other attacks need to start closer to the target
+                    // other attacks need to start closer to the target if we're fast enough
                     closeEnough = dist <= 900.0;
                 }
                 
