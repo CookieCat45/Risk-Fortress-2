@@ -43,7 +43,8 @@ static int Update(RF2_ProvidenceMainAction action, RF2_Providence boss, float in
         if (GetGameTime() >= boss.NextAttackTime && IsLOSClear(boss.index, boss.Target))
         {
             float dist = DistBetween(boss.index, boss.Target);
-            if (dist <= 1750.0)
+            const float requiredDist = 1750.0;
+            if (dist <= requiredDist)
             {
                 boss.Locomotion.Stop();
                 ArrayList allowedAttacks = new ArrayList();
@@ -64,10 +65,10 @@ static int Update(RF2_ProvidenceMainAction action, RF2_Providence boss, float in
                 delete allowedAttacks;
                 boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", 1.0);
                 bool closeEnough = true;
-                if (attack != ProvidenceAttack_SpinDash && boss.BaseNpc.flRunSpeed >= 350.0)
+                if (attack != ProvidenceAttack_SpinDash)
                 {
                     // other attacks need to start closer to the target if we're fast enough
-                    closeEnough = dist <= 900.0;
+                    closeEnough = dist <= fmax(900.0, requiredDist * (boss.BaseSpeed/boss.BaseNpc.flRunSpeed));
                 }
                 
                 if (closeEnough)
