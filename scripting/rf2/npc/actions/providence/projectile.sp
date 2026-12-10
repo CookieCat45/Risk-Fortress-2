@@ -61,7 +61,7 @@ static int Update(RF2_ProvidenceProjectileAttack action, RF2_Providence boss, fl
         if ((pos[2]+15.0) - enemyPos[2] < 0.0)
         {
             // if our target is above us, the fireballs move faster
-            speed = 4000.0;
+            speed = 5000.0;
         }
         
         for (int i = 1; i <= 3; i++)
