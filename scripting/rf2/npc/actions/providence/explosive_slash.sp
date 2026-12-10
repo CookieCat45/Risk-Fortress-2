@@ -68,25 +68,46 @@ static int Update(RF2_ProvidenceExplosiveSlashAttack action, RF2_Providence boss
 		action.DoAttackHitbox({50.0, 0.0, 0.0}, _, {-100.0, -100.0, 0.0}, {150.0, 100.0, 180.0}, 
             350.0, 
             DMG_SLASH|DMG_MELEE, _, true);
-            
-        const int count = 30;
-        float explodePos[3], dir[3];
-        boss.GetAbsOrigin(pos);
-        pos[2] += 25.0;
-        CopyVectors(pos, explodePos);
-        angles[0] = 0.0;
-        GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
-        NormalizeVector(dir, dir);
-        for (int i = 0; i < count; i++)
+        
+        int rowCount = 1;
+        /*
+        if (g_iDifficultyLevel >= DIFFICULTY_STEEL)
         {
-            DataPack pack;
-            CreateDataTimer(0.1*float(i), Timer_DoExplosionAt, pack, TIMER_FLAG_NO_MAPCHANGE);
-            pack.WriteFloatArray(explodePos, 3);
-            pack.WriteCell(EntIndexToEntRef(boss.index));
-            explodePos[0] += 100.0 * dir[0];
-            explodePos[1] += 100.0 * dir[1];
-            explodePos[2] += 100.0 * dir[2];
+            rowCount = 3;
         }
+        */
+        
+        for (int a = 1; a <= rowCount; a++)
+        {
+            if (a == 2)
+            {
+                angles[1] += 35.0;
+            }
+            else if (a == 3)
+            {
+                angles[1] -= 70.0;
+            }
+            
+            const int count = 30;
+            float explodePos[3], dir[3];
+            boss.GetAbsOrigin(pos);
+            pos[2] += 25.0;
+            CopyVectors(pos, explodePos);
+            angles[0] = 0.0;
+            GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
+            NormalizeVector(dir, dir);
+            for (int i = 0; i < count; i++)
+            {
+                DataPack pack;
+                CreateDataTimer(0.1*float(i), Timer_DoExplosionAt, pack, TIMER_FLAG_NO_MAPCHANGE);
+                pack.WriteFloatArray(explodePos, 3);
+                pack.WriteCell(EntIndexToEntRef(boss.index));
+                explodePos[0] += 100.0 * dir[0];
+                explodePos[1] += 100.0 * dir[1];
+                explodePos[2] += 100.0 * dir[2];
+            }
+        }
+        
 	}
 	
     if (GetGameTime() >= action.AttackTime)
@@ -111,9 +132,21 @@ static void Timer_DoExplosionAt(Handle timer, DataPack pack)
     TR_GetEndPosition(pos);
     TR_TraceRayFilter(pos, {90.0, 0.0, 0.0}, MASK_PLAYERSOLID_BRUSHONLY, RayType_Infinite, TraceFilter_WallsOnly, _, TRACE_WORLD_ONLY);
     TR_GetEndPosition(pos);
-    pos[2] += 25.0;
-    DoExplosionEffect(pos);
-    TE_TFParticle("ExplosionCore_Wall", pos);
-    DoRadiusDamage(boss, boss, pos, _, 175.0, DMG_BLAST, 250.0, 0.5, _, _, _, 0.25);
-    UTIL_ScreenShake(pos, 10.0, 20.0, 0.8, 500.0, SHAKE_START, true);
+    ArrayList totalHitPlayers = new ArrayList();
+    for (int i = 1; i <= 8; i++)
+    {
+        pos[2] += i >= 2 ? 120.0 : 25.0;
+        DoExplosionEffect(pos);
+        TE_TFParticle("ExplosionCore_Wall", pos);
+        ArrayList hitPlayers = DoRadiusDamage(boss, boss, pos, _, 175.0, DMG_BLAST, 185.0, 0.5, _, totalHitPlayers, true, 0.25);
+        for (int o = 0; o < hitPlayers.Length; o++)
+        {
+            totalHitPlayers.Push(hitPlayers.Get(o));
+        }
+        
+        delete hitPlayers;
+        UTIL_ScreenShake(pos, 10.0, 20.0, 0.8, 500.0, SHAKE_START, true);
+    }
+    
+    delete totalHitPlayers;
 }

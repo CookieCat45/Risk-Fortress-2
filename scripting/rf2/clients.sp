@@ -29,6 +29,7 @@ void RefreshClient(int client, bool force=false)
 	g_bPlayerDotOnHead[client] = false;
 	g_bPlayerDoUnstuckChecks[client] = false;
 	g_bPlayerHawkHaste[client] = false;
+	g_bPlayerMonarchJump[client] = false;
 	g_iPlayerLastPingedEntity[client] = INVALID_ENT;
 	g_iPlayerPowerupBottle[client] = INVALID_ENT;
 	g_iPlayerEnemyType[client] = -1;
@@ -1386,7 +1387,8 @@ void OnPlayerAirDash(int client)
 	}
 	*/
 	
-	if (PlayerHasItem(client, ItemScout_MonarchWings) && CanUseCollectorItem(client, ItemScout_MonarchWings))
+	if (PlayerHasItem(client, ItemScout_MonarchWings) && CanUseCollectorItem(client, ItemScout_MonarchWings) && GetEntProp(client, Prop_Send, "m_iAirDash") <= 1
+		&& g_flPlayerMonarchCooldown[client] <= GetTickedTime())
 	{
 		float vel[3], pos[3];
 		vel[2] = 125.0 * (1.0+CalcItemMod(client, ItemScout_MonarchWings, 0));
@@ -1398,6 +1400,7 @@ void OnPlayerAirDash(int client)
 		EmitSoundToAll(SND_PARACHUTE, client);
 		GetEntPos(client, pos);
 		TE_TFParticle("taunt_flip_land", pos);
+		g_bPlayerMonarchJump[client] = true;
 	}
 }
 

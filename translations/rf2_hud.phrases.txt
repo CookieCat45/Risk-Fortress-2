@@ -131,6 +131,12 @@
         "en"        "{1}Caber: {2}\n"
     }
     
+    "MonarchCooldown"
+    {
+        "#format"   "{1:s},{2:.1f}"
+        "en"        "{1}Monarch Jump: {2}\n"
+    }
+    
     "AutoFireHelp"
     {
         "#format"   "{1:s},{2:s}"

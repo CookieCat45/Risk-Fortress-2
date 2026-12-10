@@ -110,28 +110,6 @@ static int Update(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, floa
         float playbackRate = boss.GetPropFloat(Prop_Send, "m_flPlaybackRate");
         playbackRate = fmin(playbackRate+0.05, 4.0);
         boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", playbackRate);
-        
-        // If our target is above us and is close enough, jump
-        static float jumpTime;
-        if (jumpTime < GetTickedTime())
-        {
-            float distAbove = (pos[2]+50.0) - enemyPos[2];
-            if (distAbove < 0.0 && boss.GetFlags() & FL_ONGROUND)
-            {
-                float tempPos1[3], tempPos2[3];
-                CopyVectors(pos, tempPos1);
-                CopyVectors(enemyPos, tempPos2);
-                tempPos1[2] = 0.0;
-                tempPos2[2] = 0.0;
-                if (GetVectorDistance(tempPos1, tempPos2, true) < 75000.0)
-                {
-                    boss.BaseNpc.flJumpHeight = FloatAbs(distAbove)+120.0; // make sure we reach them and don't overshoot
-                    boss.Locomotion.Jump();
-                    jumpTime = GetTickedTime()+7.0;
-                }
-            }
-        }
-        
         if (action.NextPathUpdateTime < GetGameTime())
         {
             // don't constantly beeline for the target - only keep track of their position every so often
