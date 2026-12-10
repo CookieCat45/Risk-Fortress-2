@@ -63,12 +63,22 @@ static int Update(RF2_ProvidenceMainAction action, RF2_Providence boss, float in
                 int attack = allowedAttacks.Get(GetRandomInt(0, allowedAttacks.Length-1));
                 delete allowedAttacks;
                 boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", 1.0);
-                switch (attack)
+                bool closeEnough = true;
+                if (attack != ProvidenceAttack_SpinDash)
                 {
-                    case ProvidenceAttack_Shockwave: return action.SuspendFor(RF2_ProvidenceShockwaveAttack(), "Create a huge shockwave");
-                    case ProvidenceAttack_Projectile: return action.SuspendFor(RF2_ProvidenceProjectileAttack(), "Shooting fireballs");
-                    case ProvidenceAttack_ExplosiveSlash: return action.SuspendFor(RF2_ProvidenceExplosiveSlashAttack(), "Kaboom!");
-                    case ProvidenceAttack_SpinDash: return action.SuspendFor(RF2_ProvidenceSpinDashAttack(), "Spin to win");
+                    // other attacks need to start closer to the target
+                    closeEnough = dist <= 900.0;
+                }
+                
+                if (closeEnough)
+                {
+                    switch (attack)
+                    {
+                        case ProvidenceAttack_Shockwave: return action.SuspendFor(RF2_ProvidenceShockwaveAttack(), "Create a huge shockwave");
+                        case ProvidenceAttack_Projectile: return action.SuspendFor(RF2_ProvidenceProjectileAttack(), "Shooting fireballs");
+                        case ProvidenceAttack_ExplosiveSlash: return action.SuspendFor(RF2_ProvidenceExplosiveSlashAttack(), "Kaboom!");
+                        case ProvidenceAttack_SpinDash: return action.SuspendFor(RF2_ProvidenceSpinDashAttack(), "Spin to win");
+                    }
                 }
             }
             else
