@@ -412,6 +412,21 @@ methodmap RF2_NPC_Base < CBaseCombatCharacter
 			if (IsValidClient(entity) && !IsPlayerAlive(entity))
 				continue;
 			
+			if (IsBuilding(entity))
+			{
+				if (TF2_GetObjectType2(entity) == TFObject_Teleporter)
+				{
+					// always ignore teleporters
+					continue;
+				}
+				
+				if (method == TargetMethod_ClosestNew && IsValidEntity2(this.Target) && IsBuilding(this.Target))
+				{
+					// if we want a new target, and our previous target was a building, ignore buildings
+					continue;
+				}
+			}
+			
 			if (type != TargetType_Any)
 			{
 				bool valid = true;
@@ -422,6 +437,16 @@ methodmap RF2_NPC_Base < CBaseCombatCharacter
 					case TargetType_NoBuildings: valid = !IsBuilding(entity);
 					case TargetType_NoMinions: valid = !IsNPC(entity) && (!IsValidClient(entity) || !IsPlayerMinion(entity));
 					case TargetType_NoMinionsOrBuildings: valid = (!IsValidClient(entity) || !IsPlayerMinion(entity)) && !IsBuilding(entity) && !IsNPC(entity);
+				}
+				
+				if (type == TargetType_NoMinions && IsBuilding(entity))
+				{
+					// if we ignore minions, also ignore buildings made by them
+					int builder = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+					if (IsValidClient(builder) && IsPlayerMinion(builder))
+					{
+						continue;
+					}
 				}
 
 				if (!valid)

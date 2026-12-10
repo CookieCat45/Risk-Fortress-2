@@ -62,6 +62,7 @@ static int Update(RF2_ProvidenceMainAction action, RF2_Providence boss, float in
                 boss.NextAttackTime = GetGameTime()+GetRandomFloat(1.25, 1.75); // attacks should add to this value automatically based on their length
                 int attack = allowedAttacks.Get(GetRandomInt(0, allowedAttacks.Length-1));
                 delete allowedAttacks;
+                boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", 1.0);
                 switch (attack)
                 {
                     case ProvidenceAttack_Shockwave: return action.SuspendFor(RF2_ProvidenceShockwaveAttack(), "Create a huge shockwave");
@@ -84,6 +85,32 @@ static int Update(RF2_ProvidenceMainAction action, RF2_Providence boss, float in
     else if (boss.Locomotion.IsRunning())
     {
         boss.Locomotion.Stop();
+    }
+    
+    if (boss.Phase == ProvidencePhase_Solo || boss.Phase == ProvidencePhase_Crystals)
+    {
+        // Increase Providence's move speed as time passes - this is intended to punish players that take too long to kill him
+        static float updateTime;
+        if (updateTime <= GetTickedTime())
+        {
+            float cap;
+            switch (g_iDifficultyLevel)
+            {
+                case DIFFICULTY_SCRAP: cap = 0.0;
+                case DIFFICULTY_IRON: cap = 50.0;
+                case DIFFICULTY_STEEL: cap = 150.0;
+                case DIFFICULTY_TITANIUM, DIFFICULTY_AUSTRALIUM: cap = 250.0;
+            }
+            
+            float speedIncrease = 0.15;
+            boss.SpeedBonus = fmin(cap, boss.SpeedBonus+speedIncrease);
+            boss.BaseNpc.flRunSpeed = boss.BaseSpeed + boss.SpeedBonus;
+            float playbackRate = (boss.BaseNpc.flRunSpeed / boss.BaseSpeed) * 0.85;
+            playbackRate = fmax(1.0, fmin(playbackRate, 1.75));
+            boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", playbackRate);
+            //DebugMsgNoSpam("Providence's Speed: %.2f", boss.BaseNpc.flRunSpeed);
+            updateTime = GetTickedTime()+0.1;
+        }
     }
 
 	return action.Continue();

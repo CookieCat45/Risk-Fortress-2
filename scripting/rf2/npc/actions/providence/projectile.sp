@@ -35,11 +35,10 @@ static int OnStart(RF2_ProvidenceProjectileAttack action, RF2_Providence boss, N
 
 static int Update(RF2_ProvidenceProjectileAttack action, RF2_Providence boss, float interval)
 {
-    float pos[3], angles[3];
+    float pos[3], enemyPos[3], angles[3];
     boss.WorldSpaceCenter(pos);
     if (boss.IsTargetValid())
     {
-        float enemyPos[3];
         GetEntPos(boss.Target, enemyPos, true);
         GetVectorAnglesTwoPoints(pos, enemyPos, angles);
         float absAngles[3];
@@ -57,10 +56,14 @@ static int Update(RF2_ProvidenceProjectileAttack action, RF2_Providence boss, fl
 	{
         EmitSoundToAll(SND_SWORD_SWING, boss.index, _, SNDLEVEL_SCREAMING);
         EmitAmbientSound(SND_SPELL_FIREBALL, pos, _, SNDLEVEL_SCREAMING);
-		action.DoAttackHitbox({50.0, 0.0, 0.0}, _, {-100.0, -100.0, 0.0}, {100.0, 100.0, 150.0}, 
-            350.0, 
-            DMG_SLASH|DMG_MELEE);
-            
+		action.DoAttackHitbox({50.0, 0.0, 0.0}, _, {-100.0, -100.0, 0.0}, {100.0, 100.0, 150.0}, 350.0, DMG_SLASH|DMG_MELEE);
+        float speed = 1500.0;
+        if ((pos[2]+15.0) - enemyPos[2] < 0.0)
+        {
+            // if our target is above us, the fireballs move faster
+            speed = 4000.0;
+        }
+        
         for (int i = 1; i <= 3; i++)
         {
             switch (i)
@@ -69,11 +72,7 @@ static int Update(RF2_ProvidenceProjectileAttack action, RF2_Providence boss, fl
                 case 3: angles[1] -= 60.0;
             }
 
-            RF2_Projectile_Fireball fireball = RF2_Projectile_Fireball(ShootProjectile(boss.index, 
-                "rf2_projectile_fireball", 
-                pos, angles, 1500.0, 
-                400.0));
-            
+            RF2_Projectile_Fireball fireball = RF2_Projectile_Fireball(ShootProjectile(boss.index, "rf2_projectile_fireball", pos, angles, speed, 400.0));
             fireball.BuildingDamageMult = 0.3;
         }
 	}

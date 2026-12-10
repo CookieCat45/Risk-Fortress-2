@@ -23,6 +23,7 @@ static int OnStart(RF2_ProvidenceRetreatAction action, RF2_Providence boss, Next
 {
     boss.Phase = ProvidencePhase_Retreat;
     boss.HealthText.TextSize = 0.0;
+    boss.BaseNpc.flRunSpeed = 250.0;
     boss.RemoveAllGestures();
     boss.SetGlow(false);
     boss.AddFlag(FL_NOTARGET);

@@ -39,6 +39,8 @@ methodmap RF2_Providence < RF2_NPC_Base
             .DefineFloatField("m_flSwitchTargetTime")
             .DefineFloatField("m_flSpinAttackTime")
             .DefineFloatField("m_flGroundStabAttackTime")
+            .DefineFloatField("m_flSpeedBonus")
+            .DefineFloatField("m_flBaseSpeed")
             .DefineIntField("m_iPhase")
             .DefineIntField("m_hCrystals")
             .DefineEntityField("m_hResistParticle")
@@ -97,6 +99,32 @@ methodmap RF2_Providence < RF2_NPC_Base
         public set(float value)
         {
             this.SetPropFloat(Prop_Data, "m_flGroundStabAttackTime", value);
+        }
+    }
+    
+    property float SpeedBonus
+    {
+        public get()
+        {
+            return this.GetPropFloat(Prop_Data, "m_flSpeedBonus");
+        }
+
+        public set(float value)
+        {
+            this.SetPropFloat(Prop_Data, "m_flSpeedBonus", value);
+        }
+    }
+    
+    property float BaseSpeed
+    {
+        public get()
+        {
+            return this.GetPropFloat(Prop_Data, "m_flBaseSpeed");
+        }
+
+        public set(float value)
+        {
+            this.SetPropFloat(Prop_Data, "m_flBaseSpeed", value);
         }
     }
 
@@ -306,10 +334,10 @@ static void OnCreate(RF2_Providence boss)
 	boss.SetProp(Prop_Data, "m_iHealth", RoundToFloor(health));
 	CBaseNPC npc = boss.BaseNpc;
 	npc.flStepSize = 18.0;
-	npc.flGravity = 800.0;
-	npc.flAcceleration = 400.0;
+	npc.flGravity = 2000.0;
+	npc.flAcceleration = 1200.0;
     npc.flMaxYawRate = 100.0;
-	npc.flJumpHeight = 150.0;
+	npc.flJumpHeight = 350.0;
 	npc.flWalkSpeed = 150.0;
 	npc.flRunSpeed = 250.0;
 	npc.flDeathDropHeight = 99999999.0;
@@ -319,6 +347,7 @@ static void OnCreate(RF2_Providence boss)
     boss.CanBeHeadshot = true;
     boss.CanBeBackstabbed = true;
     boss.BaseBackstabDamage = 750.0;
+    boss.BaseSpeed = npc.flRunSpeed;
 }
 
 static void OnRemove(RF2_Providence boss)

@@ -56,6 +56,7 @@ methodmap RF2_ProvidenceSpinDashAttack < RF2_BaseNPCAttackAction
 static int OnStart(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, NextBotAction prevAction)
 {
     boss.BaseNpc.flRunSpeed = 0.0;
+    boss.BaseNpc.flAcceleration = 600.0 + boss.SpeedBonus;
     const float time = 8.0;
 	action.StartTime = GetGameTime();
 	float duration = boss.AddGesture("spin_begin");
@@ -79,11 +80,10 @@ static int OnStart(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, Nex
 
 static int Update(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, float interval)
 {
-    float pos[3], angles[3];
+    float pos[3], enemyPos[3], angles[3];
     boss.WorldSpaceCenter(pos);
     if (boss.IsTargetValid())
     {
-        float enemyPos[3];
         GetEntPos(boss.Target, enemyPos, true);
         GetVectorAnglesTwoPoints(pos, enemyPos, angles);
         float absAngles[3];
@@ -106,10 +106,31 @@ static int Update(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, floa
             boss.ResetSequence(runSequence);
         }
         
-        boss.BaseNpc.flRunSpeed = fmin(850.0, boss.BaseNpc.flRunSpeed+15.0);
+        boss.BaseNpc.flRunSpeed = fmin(850.0+boss.SpeedBonus, boss.BaseNpc.flRunSpeed+15.0);
         float playbackRate = boss.GetPropFloat(Prop_Send, "m_flPlaybackRate");
         playbackRate = fmin(playbackRate+0.05, 4.0);
         boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", playbackRate);
+        
+        // If our target is above us and is close enough, jump
+        static float jumpTime;
+        if (jumpTime < GetTickedTime())
+        {
+            float distAbove = (pos[2]+50.0) - enemyPos[2];
+            if (distAbove < 0.0 && boss.GetFlags() & FL_ONGROUND)
+            {
+                float tempPos1[3], tempPos2[3];
+                CopyVectors(pos, tempPos1);
+                CopyVectors(enemyPos, tempPos2);
+                tempPos1[2] = 0.0;
+                tempPos2[2] = 0.0;
+                if (GetVectorDistance(tempPos1, tempPos2, true) < 75000.0)
+                {
+                    boss.BaseNpc.flJumpHeight = FloatAbs(distAbove)+120.0; // make sure we reach them and don't overshoot
+                    boss.Locomotion.Jump();
+                    jumpTime = GetTickedTime()+7.0;
+                }
+            }
+        }
         
         if (action.NextPathUpdateTime < GetGameTime())
         {
@@ -135,8 +156,7 @@ static int Update(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, floa
         
         EmitSoundToAll(SND_SWORD_SWING, boss.index, _, SNDLEVEL_SCREAMING);
 		ArrayList hitEnts = action.DoAttackHitbox({0.0, 0.0, 0.0}, _, {-250.0, -250.0, 0.0}, {250.0, 250.0, 150.0}, 
-            80.0, 
-            DMG_SLASH|DMG_MELEE, _, true, 0.5, 10.0);
+            80.0, DMG_SLASH|DMG_MELEE, _, true, 0.75, 10.0);
             
         for (int i = 0; i < hitEnts.Length; i++)
         {
@@ -171,8 +191,9 @@ static int Update(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, floa
 static void OnEnd(RF2_ProvidenceSpinDashAttack action, RF2_Providence boss, NextBotAction prevAction)
 {
     boss.RemoveAllGestures();
-    boss.BaseNpc.flRunSpeed = 250.0;
+    boss.BaseNpc.flRunSpeed = boss.BaseSpeed + boss.SpeedBonus;
     boss.SetPropFloat(Prop_Send, "m_flPlaybackRate", 1.0);
+    boss.BaseNpc.flAcceleration = 1200.0;
     StopSound(boss.index, SNDCHAN_AUTO, SND_SPIN_LOOP);
     StopSound(boss.index, SNDCHAN_AUTO, SND_SPIN_LOOP);
     StopSound(boss.index, SNDCHAN_AUTO, SND_SPIN_LOOP);
