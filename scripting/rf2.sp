@@ -74,6 +74,7 @@ bool g_bItemSharingDisabledForMap;
 int g_iFileTime;
 int g_iGargoyleKeyCost = 1;
 float g_flWaitRestartTime;
+float g_flWaitEndTime;
 float g_flNextAutoReloadCheckTime;
 float g_flAutoReloadTime;
 float g_flCurrentCostMult;
@@ -210,6 +211,8 @@ float g_flPlayerNextLawFireTime[MAXPLAYERS];
 float g_flPlayerWealthRingRadius[MAXPLAYERS];
 float g_flPlayerJetpackEndTime[MAXPLAYERS];
 float g_flBlockMedicCall[MAXPLAYERS];
+float g_flCrateHoldStart[MAXPLAYERS];
+int g_iCrateHoldRef[MAXPLAYERS];
 float g_flBannerSwitchTime[MAXPLAYERS];
 float g_flPlayerHawkHasteCooldown[MAXPLAYERS];
 float g_flPlayerOSPTime[MAXPLAYERS];
@@ -233,8 +236,8 @@ int g_iPlayerFootstepType[MAXPLAYERS] = {FootstepType_Normal, ...};
 int g_iPlayerFireRateStacks[MAXPLAYERS];
 int g_iPlayerAirDashCounter[MAXPLAYERS];
 int g_iPlayerLastAttackedTank[MAXPLAYERS] = {INVALID_ENT, ...};
-int g_iPlayerItemsTaken[MAX_SURVIVORS];
-int g_iPlayerItemLimit[MAX_SURVIVORS];
+int g_iPlayerItemsTaken[MAXPLAYERS];
+int g_iPlayerItemLimit[MAXPLAYERS];
 int g_iPlayerVampireSapperAttacker[MAXPLAYERS] = {INVALID_ENT, ...};
 int g_iPlayerLastScrapMenuItem[MAXPLAYERS];
 int g_iPlayerLastItemMenuItem[MAXPLAYERS];
@@ -256,7 +259,7 @@ bool g_bPlayerDotOnHead[MAXPLAYERS+1];
 char g_szPlayerOriginalName[MAXPLAYERS][MAX_NAME_LENGTH];
 ArrayList g_hPlayerExtraSentryList[MAXPLAYERS];
 StringMap g_hCrashedPlayerSteamIDs;
-Handle g_hCrashedPlayerTimers[MAX_SURVIVORS];
+Handle g_hCrashedPlayerTimers[MAXPLAYERS];
 
 // Entities
 PathFollower g_iEntityPathFollower[MAX_EDICTS];
@@ -446,6 +449,9 @@ ConVar g_cvAggressiveRestarting;
 ConVar g_cvGamePlayedCount;
 ConVar g_cvEnableGiantPainSounds;
 ConVar g_cvMaxBots;
+ConVar g_cvCrateHoldOpenTime;
+ConVar g_cvItemForgetHintTime;
+ConVar g_cvUnderworldAllSurvivors;
 ConVar g_cvDebugNoMapChange;
 ConVar g_cvDebugShowDifficultyCoeff;
 ConVar g_cvDebugDontEndGame;
@@ -1692,8 +1698,8 @@ public void OnClientPutInServer(int client)
 				IVision vision = TFBot(client).GetVision();
 				if (vision)
 				{
-					g_hHookIsAbleToSee.HookRaw(Hook_Pre, view_as<Address>(vision), DHook_IsAbleToSee);
-					g_hHookIsAbleToSee.HookRaw(Hook_Post, view_as<Address>(vision), DHook_IsAbleToSeePost);
+					g_hHookIsAbleToSee.HookRaw(Hook_Pre, view_as<Address>(view_as<int>(vision)), DHook_IsAbleToSee);
+					g_hHookIsAbleToSee.HookRaw(Hook_Post, view_as<Address>(view_as<int>(vision)), DHook_IsAbleToSeePost);
 				}
 			}
 			
@@ -1702,7 +1708,7 @@ public void OnClientPutInServer(int client)
 				ILocomotion locomotion = TFBot(client).GetLocomotion();
 				if (locomotion)
 				{
-					g_hHookEntityTraversable.HookRaw(Hook_Post, view_as<Address>(locomotion), DHook_IsEntityTraversable);
+					g_hHookEntityTraversable.HookRaw(Hook_Post, view_as<Address>(view_as<int>(locomotion)), DHook_IsEntityTraversable);
 				}
 			}
 		}
@@ -2236,7 +2242,7 @@ public Action OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 	
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (IsClientInGame(i) && !IsPlayerSurvivor(i) && !IsFakeClient(i))
+		if (IsClientInGame(i) && !IsPlayerSurvivor(i) && !IsFakeClient(i) && !IsUnderworldAllSurvivors())
 		{
 			RF2_SetSurvivorPoints(i, RF2_GetSurvivorPoints(i)+10);
 			//RF2_PrintToChat(i, "%t", "GainedSurvivorPoints");
@@ -4088,9 +4094,9 @@ public Action Timer_PlayerHud(Handle timer)
 		SetGlobalTransTarget(i);
 		if (g_bWaitingForPlayers)
 		{
-			static char text[128];
+			static char text[512];
 			static int color[4];
-			int totalPlayers = GetTotalHumans(false);
+			int totalPlayers = GetTotalHumans(true) + GetAwaitedLoadingPlayers();
 			int connectedPlayers = GetTotalHumans(true);
 			if (connectedPlayers >= totalPlayers)
 			{
@@ -4107,6 +4113,10 @@ public Action Timer_PlayerHud(Handle timer)
 				color[2] = 255;
 				color[3] = 255;
 				FormatEx(text, sizeof(text), "%t", "WaitingForPlayers", connectedPlayers, totalPlayers);
+				AppendLoadingPlayerNames(text, sizeof(text));
+				int waitLeft = RoundToCeil(g_flWaitEndTime - GetGameTime());
+				if (waitLeft > 0)
+					Format(text, sizeof(text), "%s\n%t", text, "WaitingStartAnyway", waitLeft / 60, waitLeft % 60);
 			}
 			
 			SetHudTextParams(-1.0, 0.4, 0.15, color[0], color[1], color[2], color[3]);
@@ -4177,7 +4187,7 @@ public Action Timer_PlayerHud(Handle timer)
 				else
 				{
 					text = "Victory";
-					if (IsPlayerSurvivor(i))
+					if (IsPlayerSurvivor(i, false))
 					{
 						TriggerAchievement(i, ACHIEVEMENT_BEATGAME);
 						if (RF2_GetDifficulty() >= DIFFICULTY_STEEL)
@@ -4765,7 +4775,8 @@ public Action Timer_PlayerTimer(Handle timer)
 				}
 				else if (team == TEAM_ENEMY)
 				{
-					if (!g_cvAllowHumansInBlue.BoolValue && !IsFakeClient(i))
+					if (!IsFakeClient(i) && (!g_cvAllowHumansInBlue.BoolValue
+						|| IsUnderworldAllSurvivors() && AreClientCookiesCached(i) && GetCookieBool(i, g_coBecomeSurvivor)))
 					{
 						ChangeClientTeam(i, TEAM_SURVIVOR);
 					}
@@ -5329,13 +5340,17 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 	{
 		//add a delay, so if you call E it doesnt do the voice menu one, though keep the voice menu one for really epic cfg nerds.
 		g_flBlockMedicCall[client] = GetTickedTime() + 0.5;
-		return OnCallForMedic(client);
+		return OnCallForMedic(client, true);
+	}
+	else if (StrEqual(buffer, "-helpme_server", false))
+	{
+		CrateHold_Release(client);
 	}
 	
 	return Plugin_Continue;
 }
 
-Action OnCallForMedic(int client)
+Action OnCallForMedic(int client, bool canHold=false)
 {
 	if (!IsPlayerAlive(client))
 	{
@@ -5378,6 +5393,12 @@ Action OnCallForMedic(int client)
 			obj.GetAbsOrigin(pos);
 			if (GetVectorDistance(endPos, pos, true) <= sq(range))
 			{
+				if (canHold && g_cvCrateHoldOpenTime.FloatValue > 0.0 && RF2_Object_Crate(obj.index).IsValid() && obj.Active)
+				{
+					CrateHold_Start(client, RF2_Object_Crate(obj.index));
+					return Plugin_Handled;
+				}
+				
 				Call_StartForward(obj.OnInteractForward);
 				Call_PushCell(client);
 				Call_PushCell(obj);
@@ -6366,6 +6387,7 @@ public void TF2_OnWaitingForPlayersStart()
 	GameRules_SetPropFloat("m_flNextRespawnWave", GetGameTime()+999999.0, 2);
 	GameRules_SetPropFloat("m_flNextRespawnWave", GetGameTime()+999999.0, 3);
 	g_bWaitingForPlayers = true;
+	g_flWaitEndTime = GetGameTime() + FindConVar("mp_waitingforplayers_time").FloatValue;
 	CreateTimer(0.1, Timer_GameRulesOutputDelay, _, TIMER_FLAG_NO_MAPCHANGE); // Delay to ensure map logic runs properly
 	PrintToServer("%T", "WaitingStart", LANG_SERVER);
 }
@@ -6533,6 +6555,10 @@ public void OnEntityCreated(int entity, const char[] classname)
 		g_hHookRiflePostFrame.HookEntity(Hook_Pre, entity, DHook_RiflePostFrame);
 		g_hHookRiflePostFrame.HookEntity(Hook_Post, entity, DHook_RiflePostFramePost);
 	}
+	else if (strcmp2(classname, "tf_weapon_compound_bow"))
+	{
+		SDKHook(entity, SDKHook_SpawnPost, Hook_CompoundBowSpawnPost);
+	}
 	else if (strcmp2(classname, "team_round_timer"))
 	{
 		if (IsInUnderworld())
@@ -6579,6 +6605,11 @@ public void OnEntityCreated(int entity, const char[] classname)
 	{
 		SDKHook(entity, SDKHook_SpawnPost, Hook_SniperDotSpawnPost);
 	}
+}
+
+public void Hook_CompoundBowSpawnPost(int entity)
+{
+	TF2Attrib_SetByName(entity, "max pipebombs increased", 120.0);
 }
 
 public void Hook_SniperDotSpawnPost(int entity)
@@ -8941,6 +8972,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float veloc
 		return Plugin_Continue;
 	
 	bool bot = IsFakeClient(client);
+	if (!bot && g_flCrateHoldStart[client] > 0.0)
+	{
+		CrateHold_Think(client);
+	}
+	
 	if (!bot)
 	{
 		if (buttons)

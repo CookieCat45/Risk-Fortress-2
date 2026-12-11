@@ -39,7 +39,7 @@ methodmap RF2_Object_Scrapper < RF2_Object_Base
 		Menu menu = new Menu(Menu_ItemScrapper);
 		menu.SetTitle("%T", "ScrapTitle", client);
 		int count, item;
-		char info[8], display[128], itemName[64];
+		char info[8], display[128], itemName[64], qualityName[32];
 		bool collector;
 		TFClassType class = TF2_GetPlayerClass(client);
 		ArrayList itemList = GetSortedItemList(true, false);
@@ -59,13 +59,14 @@ methodmap RF2_Object_Scrapper < RF2_Object_Base
 			
 			IntToString(item, info, sizeof(info));
 			GetItemName(item, itemName, sizeof(itemName), false, client);
+			GetQualityName(GetItemQuality(item), qualityName, sizeof(qualityName), client);
 			if (IsEquipmentItem(item))
 			{
-				display = itemName;
+				FormatEx(display, sizeof(display), "%s (%s)", itemName, qualityName);
 			}
 			else
 			{
-				FormatEx(display, sizeof(display), "%s[%i]", itemName, GetPlayerItemCount(client, item, true));
+				FormatEx(display, sizeof(display), "%s[%i] (%s)", itemName, GetPlayerItemCount(client, item, true), qualityName);
 			}
 			
 			menu.AddItem(info, display);

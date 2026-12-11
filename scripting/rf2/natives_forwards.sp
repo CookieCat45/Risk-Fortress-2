@@ -23,6 +23,8 @@ void LoadNatives()
 	CreateNative("RF2_GetPlayerEquipmentItem", Native_GetPlayerEquipmentItem);
 	CreateNative("RF2_GetItemProcCoeff", Native_GetItemProcCoeff);
 	CreateNative("RF2_GetItemQuality", Native_GetItemQuality);
+	CreateNative("RF2_GetItemName", Native_GetItemName);
+	CreateNative("RF2_GetItemSectionName", Native_GetItemSectionName);
 	CreateNative("RF2_GetTotalItems", Native_GetTotalItems);
 	CreateNative("RF2_FindCustomItem", Native_FindCustomItem);
 	CreateNative("RF2_GivePlayerItem", Native_GivePlayerItem);
@@ -66,6 +68,9 @@ void LoadNatives()
 	CreateNative("RF2_DoExplosionEffect", Native_DoExplosionEffect);
 	CreateNative("RF2_GetGlobalProcCoeff", Native_GetGlobalProcCoeff);
 	CreateNative("RF2_SetGlobalProcCoeff", Native_SetGlobalProcCoeff);
+	CreateNative("RF2_IsItemInDropPool", Native_IsItemInDropPool);
+	CreateNative("RF2_GetRandomItem", Native_GetRandomItem);
+	CreateNative("RF2_LevelUpSurvivor", Native_LevelUpSurvivor);
 }
 
 void LoadForwards()
@@ -112,7 +117,7 @@ public any Native_IsPlayerMinion(Handle plugin, int numParams)
 
 public any Native_GetPlayerItemAmount(Handle plugin, int numParams)
 {
-	return GetPlayerItemCount(GetNativeCell(1), GetNativeCell(2), GetNativeCell(3));
+	return GetPlayerItemCount(GetNativeCell(1), GetNativeCell(2), GetNativeCell(3), numParams >= 4 && GetNativeCell(4));
 }
 
 public any Native_CalcItemMod(Handle plugin, int numParams)
@@ -188,9 +193,64 @@ public any Native_SetGlobalProcCoeff(Handle plugin, int numParams)
 	return 0;
 }
 
+public any Native_IsItemInDropPool(Handle plugin, int numParams)
+{
+	int item = GetNativeCell(1);
+	return item > Item_Null && item < GetTotalItems() && g_bItemInDropPool[item];
+}
+
+public any Native_GetRandomItem(Handle plugin, int numParams)
+{
+	return GetRandomItemEx(GetNativeCell(1));
+}
+
+public any Native_LevelUpSurvivor(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int target = g_iPlayerLevel[client] + GetNativeCell(2);
+	if (!IsPlayerSurvivor(client, false))
+		return 0;
+	
+	int oldLevel = g_iPlayerLevel[client];
+	while (g_iPlayerLevel[client] < target)
+	{
+		UpdatePlayerXP(client, g_flPlayerNextLevelXP[client] - g_flPlayerXP[client], true);
+	}
+	
+	// One stat refresh and chat line instead of one per level
+	if (g_iPlayerLevel[client] > oldLevel)
+	{
+		CalculatePlayerMaxHealth(client);
+		CalculatePlayerMiscStats(client);
+		RF2_PrintToChat(client, "%t", "YouLevelUp", oldLevel, g_iPlayerLevel[client]);
+	}
+	
+	return 0;
+}
+
 public any Native_GetItemQuality(Handle plugin, int numParams)
 {
 	return GetItemQuality(GetNativeCell(1));
+}
+
+public any Native_GetItemName(Handle plugin, int numParams)
+{
+	int size = GetNativeCell(3);
+	char[] buffer = new char[size];
+	int cells = GetItemName(GetNativeCell(1), buffer, size, false, GetNativeCell(4));
+	SetNativeString(2, buffer, size);
+	return cells;
+}
+
+public any Native_GetItemSectionName(Handle plugin, int numParams)
+{
+	int item = GetNativeCell(1);
+	if (item <= Item_Null || item >= GetTotalItems())
+		return 0;
+	
+	int written;
+	SetNativeString(2, g_szItemSectionName[item], GetNativeCell(3), true, written);
+	return written;
 }
 
 public any Native_GetTotalItems(Handle plugin, int numParams)

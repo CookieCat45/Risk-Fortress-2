@@ -189,7 +189,7 @@ bool CreateSurvivors()
 	
 	// sort by queue points
 	survivorList.SortCustom(SortSurvivorListByPoints);
-	int maxSurvivors = g_cvMaxSurvivors.IntValue;
+	int maxSurvivors = IsUnderworldAllSurvivors() ? MaxClients : g_cvMaxSurvivors.IntValue;
 	if (survivorList.Length > maxSurvivors)
 		survivorList.Resize(maxSurvivors);
 	
@@ -199,7 +199,7 @@ bool CreateSurvivors()
 		client = survivorList.Get(i);
 		index = survivorCount;
 		g_iPlayerSurvivorIndex[client] = index;
-		MakeSurvivor(client, index);
+		MakeSurvivor(client, index, !IsUnderworldAllSurvivors());
 		survivorCount++;
 		index = -1;
 	}
@@ -623,7 +623,7 @@ void CalculateSurvivorItemShare(bool recalculate=true)
 		return;
 	
 	int itemShare = objectCount / survivorCount;
-	for (int i = 0; i < MAX_SURVIVORS; i++)
+	for (int i = 0; i < MAXPLAYERS; i++)
 	{
 		if (survivorCount == 1)
 		{
@@ -661,7 +661,8 @@ bool IsSurvivorIndexValid(int index)
 
 int GetFreeSurvivorIndex()
 {
-	for (int i = 0; i < MAX_SURVIVORS; i++)
+	int max = IsUnderworldAllSurvivors() ? MaxClients : g_cvMaxSurvivors.IntValue;
+	for (int i = 0; i < max; i++)
 	{
 		if (!IsSurvivorIndexValid(i))
 			return i;
@@ -670,7 +671,7 @@ int GetFreeSurvivorIndex()
 	return -1;
 }
 
-void UpdatePlayerXP(int client, float xpAmount=0.0)
+void UpdatePlayerXP(int client, float xpAmount=0.0, bool silent=false)
 {
 	if (IsSingleplayer(false))
 	{
@@ -681,7 +682,7 @@ void UpdatePlayerXP(int client, float xpAmount=0.0)
 	g_flPlayerXP[client] += xpAmount;
 	if (g_flPlayerXP[client] >= g_flPlayerNextLevelXP[client])
 	{
-		PlayerLevelUp(client);
+		PlayerLevelUp(client, silent);
 		
 		float xpRemaining = g_flPlayerXP[client] - g_flPlayerNextLevelXP[client];
 		float oldNextXP = g_flPlayerNextLevelXP[client];
@@ -691,7 +692,7 @@ void UpdatePlayerXP(int client, float xpAmount=0.0)
 		if (xpRemaining >= g_flPlayerNextLevelXP[client])
 		{
 			g_flPlayerXP[client] -= oldNextXP;
-			UpdatePlayerXP(client);
+			UpdatePlayerXP(client, _, silent);
 		}
 		else
 		{
@@ -705,13 +706,22 @@ void UpdatePlayerXP(int client, float xpAmount=0.0)
 	g_flSaveDataTotalXP[RF2_GetSurvivorIndex(client)] += xpAmount;
 }
 
-void PlayerLevelUp(int client)
+void PlayerLevelUp(int client, bool silent=false)
 {
 	int oldLevel = g_iPlayerLevel[client];
 	g_iPlayerLevel[client]++;
+	if (silent)
+		return;
+	
 	CalculatePlayerMaxHealth(client);
 	CalculatePlayerMiscStats(client);
 	RF2_PrintToChat(client, "%t", "YouLevelUp", oldLevel, g_iPlayerLevel[client]);
+}
+
+// No enemies in the Underworld, so everyone can play; queue points are kept.
+bool IsUnderworldAllSurvivors()
+{
+	return IsInUnderworld() && g_cvUnderworldAllSurvivors.BoolValue;
 }
 
 bool IsPlayerSurvivor(int client, bool aliveOnly=true)
@@ -838,7 +848,7 @@ void SpawnMinion(int client)
 	}
 }
 
-int PickInventoryIndex(int client)
+int FindSavedInventoryIndex(int client)
 {
 	int index = -1;
 	char steamId[MAX_AUTHID_LENGTH], name[MAX_NAME_LENGTH];
@@ -855,6 +865,12 @@ int PickInventoryIndex(int client)
 		g_hPlayerNameToInventoryIndex.GetValue(name, index);
 	}
 	
+	return index;
+}
+
+int PickInventoryIndex(int client)
+{
+	int index = FindSavedInventoryIndex(client);
 	if (index == -1) // we don't have an inventory, pick an empty one
 	{
 		for (int i = 0; i < MAX_INVENTORIES; i++)
