@@ -6546,6 +6546,10 @@ public void OnEntityCreated(int entity, const char[] classname)
 		g_hHookRiflePostFrame.HookEntity(Hook_Pre, entity, DHook_RiflePostFrame);
 		g_hHookRiflePostFrame.HookEntity(Hook_Post, entity, DHook_RiflePostFramePost);
 	}
+	else if (strcmp2(classname, "tf_weapon_compound_bow"))
+	{
+		SDKHook(entity, SDKHook_SpawnPost, Hook_CompoundBowSpawnPost);
+	}
 	else if (strcmp2(classname, "team_round_timer"))
 	{
 		if (IsInUnderworld())
@@ -6592,6 +6596,11 @@ public void OnEntityCreated(int entity, const char[] classname)
 	{
 		SDKHook(entity, SDKHook_SpawnPost, Hook_SniperDotSpawnPost);
 	}
+}
+
+public void Hook_CompoundBowSpawnPost(int entity)
+{
+	TF2Attrib_SetByName(entity, "max pipebombs increased", 120.0);
 }
 
 public void Hook_SniperDotSpawnPost(int entity)
