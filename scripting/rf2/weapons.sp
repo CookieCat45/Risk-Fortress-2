@@ -1130,7 +1130,7 @@ float GetSniperRifleChargePerTick(int client, int weapon, bool bypassLimit=false
 		charge *= 1.5;
 	}
 	
-	return bypassLimit ? charge * GetGameFrameTime() : fclamp(charge, 0.0, 100.0) & GetGameFrameTime();
+	return bypassLimit ? charge * GetGameFrameTime() : fclamp(charge, 0.0, 100.0) * GetGameFrameTime();
 }
 
 bool IsVoodooCursedCosmetic(int wearable)
