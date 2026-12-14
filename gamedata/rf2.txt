@@ -18,13 +18,6 @@
 				"linux64"	"385"
 				"windows64"	"384"
 			}
-			"CBaseObject::OnWrenchHit"
-			{
-				"linux"		"367"
-				"windows"	"366"
-				"linux64"	"367"
-				"windows64"	"366"
-			}
 			"CBaseEntity::TakeHealth"
 			{
 				"linux"		"67"

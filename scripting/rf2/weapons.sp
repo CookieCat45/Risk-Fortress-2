@@ -1027,6 +1027,26 @@ public MRESReturn DHook_MeleeSmackPost(int weapon)
 			SetEntProp(entity, Prop_Send, "m_nSolidType", SOLID_BBOX);
 			SetEntityCollisionGroup(entity, TFCOLLISION_GROUP_TANK);
 		}
+		
+		char classname[64];
+		GetEntityClassname(weapon, classname, sizeof(classname));
+		if (strcmp2(classname, "tf_weapon_wrench") || strcmp2(classname, "tf_weapon_robot_arm"))
+		{
+			float pos[3], ang[3], endPos[3], vec[3];
+			GetClientEyePosition(owner, pos);
+			GetClientEyeAngles(owner, ang);
+			GetAngleVectors(ang, vec, NULL_VECTOR, NULL_VECTOR);
+			NormalizeVector(vec, vec);
+			endPos[0] = pos[0] + vec[0] * 70.0;
+			endPos[1] = pos[1] + vec[1] * 70.0;
+			endPos[2] = pos[2] + vec[2] * 70.0;
+			TR_TraceHullFilter(pos, endPos, {-18.0, -18.0, -18.0}, {18.0, 18.0, 18.0}, MASK_SOLID, TraceFilter_WrenchHit);
+			int building = TR_GetEntityIndex();
+			if (building > 0 && IsBuilding(building) && TF2_GetObjectType2(building) == TFObject_Dispenser && GetEntTeam(building) == GetEntTeam(owner))
+			{
+				OnWrenchHitDispenser(building, owner);
+			}
+		}
 	}
 	
 	GameRules_SetProp("m_bPlayingMannVsMachine", false);
@@ -1130,7 +1150,7 @@ float GetSniperRifleChargePerTick(int client, int weapon, bool bypassLimit=false
 		charge *= 1.5;
 	}
 	
-	return bypassLimit ? charge * GetGameFrameTime() : fclamp(charge, 0.0, 100.0) & GetGameFrameTime();
+	return bypassLimit ? charge * GetGameFrameTime() : fclamp(charge, 0.0, 100.0) * GetGameFrameTime();
 }
 
 bool IsVoodooCursedCosmetic(int wearable)

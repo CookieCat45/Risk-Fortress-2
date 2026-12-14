@@ -323,7 +323,6 @@ DynamicDetour g_hDetourWeaponPickup;
 DynamicDetour g_hDetourNextBotUpdate;
 DynamicHook g_hHookTakeHealth;
 DynamicHook g_hHookStartUpgrading;
-DynamicHook g_hHookOnWrenchHit;
 DynamicHook g_hHookVPhysicsCollision;
 DynamicHook g_hHookRiflePostFrame;
 DynamicHook g_hHookIsCombatItem;
@@ -762,19 +761,6 @@ void LoadGameData()
 	if (!g_hHookStartUpgrading)
 	{
 		LogError("[DHooks] Failed to create virtual hook for CBaseObject::StartUpgrading");
-	}
-	
-	
-	g_hHookOnWrenchHit = new DynamicHook(gamedata.GetOffset("CBaseObject::OnWrenchHit"), HookType_Entity, ReturnType_Bool, ThisPointer_CBaseEntity);
-	if (g_hHookOnWrenchHit)
-	{
-		g_hHookOnWrenchHit.AddParam(HookParamType_CBaseEntity); // player hitting the building
-		g_hHookOnWrenchHit.AddParam(HookParamType_CBaseEntity); // wrench hitting the building
-		g_hHookOnWrenchHit.AddParam(HookParamType_VectorPtr); // hit location
-	}
-	else
-	{
-		LogError("[DHooks] Failed to create virtual hook for CBaseObject::OnWrenchHit");
 	}
 	
 	
@@ -3257,11 +3243,6 @@ public Action OnPlayerBuiltObject(Event event, const char[] name, bool dontBroad
 		RF2_DispenserShield shield = GetDispenserShield(building);
 		if (!shield.IsValid())
 		{
-			if (g_hHookOnWrenchHit)
-			{
-				g_hHookOnWrenchHit.HookEntity(Hook_Pre, building, DHook_OnWrenchHitDispenser);
-			}
-			
 			shield = CreateDispenserShield(GetEntTeam(client), building);
 			// shield will start inactive. Wait until the dispenser finishes building.
 			CreateTimer(0.1, Timer_DispenserShieldThink, EntIndexToEntRef(shield.index), TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
@@ -9671,6 +9652,11 @@ public bool TraceFilter_WallsOnly(int entity, int mask)
 public bool TraceFilter_DontHitSelf(int self, int mask, int other)
 {
 	return !(self == other);
+}
+
+public bool TraceFilter_WrenchHit(int entity, int mask, int other)
+{
+	return !IsValidClient(entity) && !RF2_DispenserShield(entity).IsValid();
 }
 
 public bool TraceFilter_HitDispensers(int entity, int mask, int other)

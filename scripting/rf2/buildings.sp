@@ -355,22 +355,23 @@ public MRESReturn DHook_StartUpgradingPost(int entity, DHookReturn returnVal, DH
 	return MRES_Ignored;
 }
 
-public MRESReturn DHook_OnWrenchHitDispenser(int entity, DHookReturn returnVal, DHookParam params)
+void OnWrenchHitDispenser(int entity, int builder)
 {
 	if (GetEntProp(entity, Prop_Send, "m_bBuilding") ||
 		GetEntProp(entity, Prop_Send, "m_bHasSapper") ||
 		GetEntProp(entity, Prop_Send, "m_iHealth") < GetEntProp(entity, Prop_Send, "m_iMaxHealth"))
 	{
-		return MRES_Ignored;
+		return;
 	}
 	
 	RF2_DispenserShield shield = GetDispenserShield(entity);
 	if (shield.IsValid() && shield.Battery < 100.0)
 	{
-		int builder = params.Get(1);
 		int metal = GetEntProp(builder, Prop_Send, "m_iAmmo", _, TFAmmoType_Metal);
 		if (metal <= 0)
-			return MRES_Ignored;
+		{
+			return;
+		}
 		
 		float batteryToAdd = fmin(10.0, 100.0-shield.Battery);
 		int metalCost = RoundToFloor(fmin(40.0, batteryToAdd * 5.0));
@@ -378,7 +379,9 @@ public MRESReturn DHook_OnWrenchHitDispenser(int entity, DHookReturn returnVal, 
 		{
 			batteryToAdd -= float(metalCost-metal) * 2.0;
 			if (batteryToAdd <= 0.0)
-				return MRES_Ignored;
+			{
+				return;
+			}
 		}
 		
 		SetEntProp(builder, Prop_Send, "m_iAmmo", imax(0, metal-metalCost), _, TFAmmoType_Metal);
@@ -388,6 +391,4 @@ public MRESReturn DHook_OnWrenchHitDispenser(int entity, DHookReturn returnVal, 
 		EmitGameSoundToAll("Weapon_Wrench.HitBuilding_Success", entity);
 		EmitGameSoundToAll("Weapon_Wrench.HitBuilding_Success", entity);
 	}
-	
-	return MRES_Ignored;
 }
