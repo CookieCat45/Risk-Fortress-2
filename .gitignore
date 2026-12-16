@@ -138,3 +138,5 @@ scripting/include/ff2r.inc
 scripting/include/freak_fortress_2.inc
 scripting/include/freak_fortress_2_subplugin.inc
 scripting/include/tfcondex.inc
+/scripting/include/websocket
+scripting/include/json.inc
