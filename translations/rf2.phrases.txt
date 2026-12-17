@@ -1508,6 +1508,11 @@
 		"en"		"{pink}[Archipelago]{default} You can't change the connection info while you're connected. Disconnect first using {yellow}rf2_ap_disconnect"
 	}
 	
+	"APAlreadyConnected"
+	{
+		"en"		"{pink}[Archipelago]{default} You are already connected. Disconnect first using {yellow}rf2_ap_disconnect"
+	}
+	
 	"APWebSocketError"
 	{
 		"#format"	"{1:s}"
@@ -1551,6 +1556,11 @@
 	{
 		"#format"	"{1:s},{2:d},{3:d}"
 		"en"		"{1} - Checks {2}/{3}"
+	}
+	
+	"APTLSFailed"
+	{
+		"en"		"TLS connection failed, trying again without TLS in 3 seconds..."
 	}
 	
 	"Scrap"

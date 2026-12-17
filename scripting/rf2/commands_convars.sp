@@ -35,6 +35,7 @@ void LoadCommandsAndCvars()
 	RegAdminCmd("rf2_load_bosses", Command_LoadBosses, ADMFLAG_ROOT, "Loads a boss configuration file.");
 	RegAdminCmd("rf2_changeteam", Command_ChangeTeam, ADMFLAG_SLAY);
 	RegAdminCmd("rf2_testvote", Command_TestVote, ADMFLAG_ROOT);
+	RegAdminCmd("rf2_reloadwait", Command_ReloadRF2Wait, ADMFLAG_ROOT, "Reloads the plugin and starts the Waiting for Players sequence");
 	
 	RegConsoleCmd("rf2_settings", Command_ClientSettings, "Configure your personal settings.");
 	RegConsoleCmd("rf2_items", Command_Items, "Opens the Survivor item management menu. TAB+E can be used to open this menu as well.");
@@ -162,6 +163,7 @@ void LoadCommandsAndCvars()
 	#if defined ARCHIPELAGO
 		g_cvArchipelagoAllowed = CreateConVar("rf2_archipelago_allowed", "0", "Enable Archipelago randomizer support", FCVAR_NOTIFY, true, 0.0);
 		g_cvArchipelagoConnectionCache = CreateConVar("rf2_archipelago_connection_cache", "", "", FCVAR_HIDDEN|FCVAR_DONTRECORD);
+		g_cvArchipelagoNoTLS = CreateConVar("rf2_archipelago_no_tls", "0", "", FCVAR_HIDDEN|FCVAR_DONTRECORD);
 	#endif
 	
 	// Debug
@@ -203,6 +205,18 @@ public Action Command_FullyReloadRF2(int client, int args)
 	}
 	
 	ReloadPlugin();
+	return Plugin_Handled;
+}
+
+public Action Command_ReloadRF2Wait(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	g_cvWaitingRestart.BoolValue = true;
 	return Plugin_Handled;
 }
 
@@ -2695,12 +2709,19 @@ public Action Command_APConnect(int client, int args)
 		return Plugin_Handled;
 	}
 	
-	AP_Open();
+	if (AP_IsConnected())
+	{
+		RF2_ReplyToCommand(client, "%t", "APAlreadyConnected");
+		return Plugin_Handled;
+	}
+	
+	AP_Open(g_cvArchipelagoNoTLS.BoolValue);
 	return Plugin_Handled;
 }
 
 public Action Command_APDisconnect(int client, int args)
 {
+	g_cvArchipelagoNoTLS.BoolValue = false;
 	AP_Disconnect();
 	return Plugin_Handled;
 }

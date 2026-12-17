@@ -95,6 +95,7 @@ char g_szCurrentEnemyGroup[64];
 Address g_aEngineServer;
 Address g_aGameEventManager;
 ConVar g_cvSvCheats;
+ConVar g_cvWaitingRestart;
 ArrayList g_hAvailableLanguages;
 #if defined ARCHIPELAGO
 	WebSocket g_hSocket;
@@ -468,7 +469,8 @@ ConVar g_cvDebugUseAltMapSettings;
 ConVar g_cvDebugDisableEnemySpawning;
 #if defined ARCHIPELAGO
 	ConVar g_cvArchipelagoAllowed;
-	ConVar g_cvArchipelagoConnectionCache; 
+	ConVar g_cvArchipelagoConnectionCache;
+	ConVar g_cvArchipelagoNoTLS;
 #endif
 
 // Cookies
@@ -639,6 +641,7 @@ public void OnPluginStart()
 	g_hCustomTracksDuration = new ArrayList();
 	g_iFileTime = GetPluginModifiedTime();
 	g_cvSvCheats = FindConVar("sv_cheats");
+	g_cvWaitingRestart = FindConVar("mp_waitingforplayers_restart");
 	if (g_cvHiddenServerStartTime.FloatValue == 0.0)
 	{
 		g_cvHiddenServerStartTime.FloatValue = GetEngineTime();
@@ -1502,6 +1505,9 @@ void LoadAssets()
 	g_iBeamModel = PrecacheModel2(MAT_BEAM, true);
 	PrecacheModel2(MODEL_ROLLERMINE, true);
 	PrecacheModel2(MODEL_ROLLERMINE_SPIKES, true);
+	#if defined ARCHIPELAGO
+	PrecacheModel2(MODEL_GIFT, true);
+	#endif
 	
 	// Sounds
 	PrecacheSound2(SND_ITEM_PICKUP, true);
@@ -1570,6 +1576,9 @@ void LoadAssets()
 	PrecacheSound2(SND_BOSS_DEATH, true);
 	PrecacheSound2(SND_MEDSHIELD_DEPLOY, true);
 	PrecacheSound2(SND_SHIELD_BREAK, true);
+	#if defined ARCHIPELAGO
+	PrecacheSound2(SND_AP_PROG, true);
+	#endif
 	PrecacheSound2("weapons/flame_thrower_loop.wav", true);
 	PrecacheSound2("weapons/flame_thrower_start.wav", true);
 	PrecacheSound2("weapons/flame_thrower_end.wav", true);
@@ -4296,6 +4305,19 @@ public Action Timer_PlayerHud(Handle timer)
 		}
 		
 		miscText = "";
+		#if defined ARCHIPELAGO
+		if (AP_IsConnected())
+		{
+			char map[256];
+			GetCurrentMap(map, sizeof(map));
+			JSONArray itemsRemaining = AP_GetMapCrateLocations(map);
+			if (itemsRemaining && itemsRemaining.Length > 0)
+			{
+				Format(miscText, sizeof(miscText), "%t", "APItemsRemaining", miscText, itemsRemaining.Length, AP_GetRemainingCrates());
+			}
+		}
+		#endif
+		
 		Call_StartForward(g_fwOnMiscTextWriting);
 			Call_PushCell(i);
 			Call_PushStringEx(miscText, sizeof(miscText), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
@@ -4603,19 +4625,6 @@ public Action Timer_PlayerHud(Handle timer)
 						g_hPlayerExtraSentryList[i].Length, CalcItemModInt(i, ItemEngi_HeadOfDefense, 0));
 				}
 			}
-			
-			#if defined ARCHIPELAGO
-			if (AP_IsConnected())
-			{
-				char map[256];
-				GetCurrentMap(map, sizeof(map));
-				JSONArray itemsRemaining = AP_GetMapCrateLocations(map);
-				if (itemsRemaining && itemsRemaining.Length > 0)
-				{
-					Format(miscText, sizeof(miscText), "%t", "APItemsRemaining", miscText, itemsRemaining.Length, AP_GetRemainingCrates());
-				}
-			}
-			#endif
 			
 			if (miscText[0])
 			{
@@ -6427,6 +6436,10 @@ public void TF2_OnWaitingForPlayersStart()
 	g_bWaitingForPlayers = true;
 	CreateTimer(0.1, Timer_GameRulesOutputDelay, _, TIMER_FLAG_NO_MAPCHANGE); // Delay to ensure map logic runs properly
 	PrintToServer("%T", "WaitingStart", LANG_SERVER);
+	if (g_cvWaitingRestart.BoolValue)
+	{
+		ReloadPlugin(false);
+	}
 }
 
 public void Timer_GameRulesOutputDelay(Handle timer)

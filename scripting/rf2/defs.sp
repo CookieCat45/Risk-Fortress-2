@@ -214,6 +214,7 @@ enum
 #define MODEL_MEDISHIELD "models/props_mvm/mvm_player_shield2.mdl"
 #define MODEL_ROLLERMINE "models/roller.mdl"
 #define MODEL_ROLLERMINE_SPIKES "models/roller_spikes.mdl"
+#define MODEL_GIFT "models/items/tf_gift.mdl"
 
 #define MAT_DEBUGEMPTY "debug/debugempty.vmt"
 #define MAT_BEAM "materials/sprites/laser.vmt"
@@ -309,6 +310,7 @@ enum
 #define SND_REVIVE "misc/halloween/spell_skeleton_horde_rise.wav"
 #define SND_MULTICRATE_CYCLE "ui/buttonrollover.wav"
 #define SND_SHIELD_BREAK "physics/glass/glass_sheet_break3.wav"
+#define SND_AP_PROG "ui/item_acquired.wav"
 #define NULL "misc/null.wav"
 
 // Game sounds

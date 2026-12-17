@@ -20,6 +20,7 @@ enum struct APData
 	bool NeedSlotData;
 	bool GoalTriggered;
 	StringMap GameInfo;
+	ArrayList SlotInfo;
 	JSONObject SlotData;
 	JSONArray ReceivedItems;
 	JSONArray CheckedLocations;
@@ -31,6 +32,11 @@ enum struct APData
 		if (!this.GameInfo)
 		{
 			this.GameInfo = new StringMap();
+		}
+		
+		if (!this.SlotInfo)
+		{
+			this.SlotInfo = new ArrayList(sizeof(APNetworkSlot));
 		}
 		
 		if (!this.ItemQueue)
@@ -64,6 +70,7 @@ enum struct APData
 		this.ItemQueue.Clear();
 		this.LocationQueue.Clear();
 		this.CheckedLocations.Clear();
+		this.SlotInfo.Clear();
 		this.GoalTriggered = false;
 	}
 	
@@ -234,12 +241,29 @@ enum struct APData
 		
 		return count;
 	}
+	
+	bool GetPlayerData(int id, APNetworkSlot data)
+	{
+		if (id+1 > this.SlotInfo.Length)
+		{
+			return false;
+		}
+		
+		this.SlotInfo.GetArray(id, data, sizeof(data));
+		return true;
+	}
 }
 
 enum struct APGameData
 {
 	JSONObject LocationNameToID;
 	JSONObject ItemNameToID;
+}
+
+enum struct APNetworkSlot
+{
+	char Name[256];
+	char Game[256];
 }
 
 bool AP_IsAllowed()
@@ -252,18 +276,20 @@ bool AP_IsConnected()
 	return g_hSocket && g_hSocket.Connected && g_AP.Connected && AP_IsAllowed();
 }
 
-void AP_Open()
+void AP_Open(bool noTls=false)
 {
 	g_AP.Init();
-	if (!g_hSocket)
-	{
-		char url[512];
-		FormatEx(url, sizeof(url), "ws://%s", g_AP.Host);
-		g_hSocket = new WebSocket(url, WebSocket_JSON);
-	}
-	
-	RF2_PrintToChatAll("%t", "APConnecting");
 	AP_Disconnect();
+	if (g_hSocket)
+	{
+		delete g_hSocket;
+	}
+
+	char url[512];
+	FormatEx(url, sizeof(url), noTls ? "ws://%s" : "wss://%s", g_AP.Host);
+	g_hSocket = new WebSocket(url, WebSocket_JSON);
+	g_hSocket.TLSEnabled = !noTls;
+	RF2_PrintToChatAll("%t", "APConnecting");
 	g_hSocket.SetOpenCallback(AP_OnWebSocketOpened);
 	g_hSocket.SetErrorCallback(AP_OnWebSocketError);
 	g_hSocket.SetCloseCallback(AP_OnWebSocketClosed);
@@ -313,6 +339,18 @@ public void AP_OnWebSocketOpened(WebSocket ws)
 public void AP_OnWebSocketError(WebSocket ws, const char[] errMsg)
 {
 	RF2_PrintToChatAll("%t", "APWebSocketError", errMsg);
+	if (StrContains(errMsg, "OpenSSL failed") != -1)
+	{
+		// TLS connection failed, probably localhost
+		RF2_PrintToChatAll("%t", "APTLSFailed");
+		CreateTimer(3.0, Timer_APOpenNoTLS);
+	}
+}
+
+public void Timer_APOpenNoTLS(Handle timer)
+{
+	g_cvArchipelagoNoTLS.BoolValue = true;
+	AP_Open(true);
 }
 
 public void AP_OnWebSocketClosed(WebSocket ws, int code, const char[] reason)
@@ -326,9 +364,15 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 	char cmd[64];
 	for (int i = 0; i < data.Length; i++)
 	{
-		JSONObject element = data.Get(i);
+		JSONObject element = JSONObject.DeepCopy(data, data.Get(i));
 		element.GetString("cmd", cmd, sizeof(cmd));
-		DebugMsg("Received AP cmd: %s", cmd);
+		/*
+		#if defined DEVONLY
+		static char wholeMsg[8192*2];
+		element.ToString(wholeMsg, sizeof(wholeMsg));
+		DebugMsg(wholeMsg);
+		#endif
+		*/
 		if (strcmp2(cmd, "RoomInfo"))
 		{
 			char seedName[256];
@@ -426,6 +470,28 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 				g_AP.NeedSlotData = false;
 			}
 			
+			if (g_AP.SlotInfo.Length == 0)
+			{
+				JSONObject slotInfo = element.Get("slot_info");
+				JSONObjIter iter = new JSONObjIter(slotInfo);
+				char key[32];
+				while (iter.HasNext)
+				{
+					iter.Next(key, sizeof(key));
+					JSONObject info = slotInfo.Get(key);
+					APNetworkSlot slot;
+					info.GetString("name", slot.Name, sizeof(slot.Name));
+					info.GetString("game", slot.Game, sizeof(slot.Game));
+					int slotNum = StringToInt(key);
+					if (g_AP.SlotInfo.Length < slotNum+1)
+					{
+						g_AP.SlotInfo.Resize(slotNum+1);
+					}
+					
+					g_AP.SlotInfo.SetArray(slotNum, slot, sizeof(slot));
+				}
+			}
+			
 			RF2_PrintToChatAll("%t", "APConnectSuccess");
 			g_AP.LoadReceivedItems();
 			AP_CheckLocationQueue();
@@ -444,11 +510,18 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 			int index = element.GetInt("index");
 			if (index >= g_AP.ReceivedItems.Length)
 			{
+				bool newProg;
 				JSONArray array = element.Get("items");
 				for (int o = 0; o < array.Length; o++)
 				{
 					JSONObject item = array.Get(o);
 					int id = item.GetInt("item");
+					int flags = item.GetInt("flags");
+					if (flags & 0b001)
+					{
+						newProg = true;
+					}
+					
 					g_AP.ReceivedItems.PushInt(id);
 					AP_OnItemReceived(id);
 					delete item;
@@ -456,6 +529,11 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 				
 				delete array;
 				g_AP.DumpReceivedItems();
+				if (newProg)
+				{
+					EmitSoundToAll(SND_AP_PROG);
+					EmitSoundToAll(SND_AP_PROG);
+				}
 			}
 			
 			if (g_AP.SlotData.GetInt("Goal") == Goal_RobotParts)
@@ -482,6 +560,83 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 				
 				delete array;
 			}
+		}
+		else if (strcmp2(cmd, "PrintJSON"))
+		{
+			JSONArray printData = element.Get("data");
+			char msg[512], type[32], text[512], dataName[256], tag[32];
+			for (int o = 0; o < printData.Length; o++)
+			{
+				JSONObject part = printData.Get(o);
+				type = "";
+				if (part.HasKey("type"))
+				{
+					part.GetString("type", type, sizeof(type));
+				}
+				
+				part.GetString("text", text, sizeof(text));
+				if (strcmp2(type, "player_id"))
+				{
+					int id = StringToInt(text);
+					APNetworkSlot info;
+					g_AP.GetPlayerData(id, info);
+					if (id == g_AP.Slot)
+					{
+						Format(msg, sizeof(msg), "%s{yellow}%s{default}", msg, info.Name);
+					}
+					else
+					{
+						Format(msg, sizeof(msg), "%s%s", msg, info.Name);
+					}
+					
+				}
+				else if (strcmp2(type, "item_id"))
+				{
+					int playerId = part.GetInt("player");
+					APNetworkSlot info;
+					g_AP.GetPlayerData(playerId, info);
+					g_AP.GetItemName(info.Game, text, dataName, sizeof(dataName));
+					int flags = part.GetInt("flags");
+					if (flags & 0b001)
+					{
+						// progression
+						tag = "{lime}";
+					}
+					else if (flags & 0b010)
+					{
+						// useful
+						tag = "{deepskyblue}";
+					}
+					else if (flags & 0b100)
+					{
+						// trap
+						tag = "{crimson}";
+					}
+					else
+					{
+						// filler/etc
+						tag = "{lightsteelblue}";
+					}
+					
+					Format(msg, sizeof(msg), "%s%s%s{default}", msg, tag, dataName);
+				}
+				else if (strcmp2(type, "location_id"))
+				{
+					int playerId = part.GetInt("player");
+					APNetworkSlot info;
+					g_AP.GetPlayerData(playerId, info);
+					g_AP.GetLocationName(info.Game, text, dataName, sizeof(dataName));
+					Format(msg, sizeof(msg), "%s{burlywood}%s{default}", msg, dataName);
+				}
+				else
+				{
+					Format(msg, sizeof(msg), "%s%s", msg, text);
+				}
+			}
+			
+			RF2_PrintToChatAll("{pink}[Archipelago]{default} %s", msg);
+			CRemoveTags(msg, sizeof(msg));
+			PrintToServer("[Archipelago] %s", msg);
 		}
 		
 		delete element;
@@ -665,6 +820,9 @@ void AP_GenerateItems()
 		}
 		
 		crate.ArchipelagoID = array.GetInt(count);
+		crate.SetModel(MODEL_GIFT);
+		crate.SetPropFloat(Prop_Send, "m_flModelScale", 1.5);
+		crate.ScaleHitbox(1.8);
 		count++;
 		if (count >= array.Length)
 			break;
