@@ -303,10 +303,13 @@ void AP_Open(bool noTls=false)
 
 void AP_Disconnect()
 {
-	if (g_hSocket && g_hSocket.Connected)
+	if (g_hSocket)
 	{
 		g_hSocket.AutoReconnect = false;
-		g_hSocket.Disconnect();
+		if (g_hSocket.Connected)
+		{
+			g_hSocket.Disconnect();
+		}
 	}
 	
 	g_AP.Connected = false;
@@ -867,9 +870,10 @@ void AP_GenerateItems()
 		crate.SetModel(MODEL_GIFT);
 		crate.SetPropFloat(Prop_Send, "m_flModelScale", 1.5);
 		crate.ScaleHitbox(2.4);
-		crate.CalculateCost();
+		crate.Cost = crate.CalculateCost();
 		crate.SetGlowColor(255, 150, 255, 255);
 		crate.SetRenderColor(255, 255, 255, 255);
+		crate.SetGlow(true);
 		count++;
 		if (count >= array.Length)
 			break;
@@ -949,4 +953,20 @@ bool AP_IsMapCleared(const char[] map)
 	bool cleared = checked >= total.Length;
 	delete total; delete remaining;
 	return cleared;
+}
+
+public Action Timer_APGenerateItems(Handle timer)
+{
+	if (!g_bPluginEnabled || !AP_IsAllowed())
+	{
+		return Plugin_Stop;
+	}
+	
+	if (AP_IsConnected())
+	{
+		AP_GenerateItems();
+		return Plugin_Stop;
+	}
+	
+	return Plugin_Continue;
 }

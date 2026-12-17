@@ -2057,9 +2057,9 @@ public Action OnRoundStart(Event event, const char[] eventName, bool dontBroadca
 	
 	SpawnObjects();
 	#if defined ARCHIPELAGO
-	if (AP_IsConnected())
+	if (AP_IsAllowed())
 	{
-		AP_GenerateItems();
+		CreateTimer(0.2, Timer_APGenerateItems, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
 	}
 	#endif
 	g_flCurrentCostMult = RF2_Object_Base.GetCostMultiplier();
@@ -4787,7 +4787,7 @@ public Action Timer_PlayerTimer(Handle timer)
 		float delay;
 		while (g_AP.ScaventronTrapCount > 0)
 		{
-			CreateTimer(0.0+delay, Timer_SpawnScavengerLord);
+			CreateTimer(0.0+delay, Timer_SpawnScavengerLord, _, TIMER_FLAG_NO_MAPCHANGE);
 			delay += 0.2;
 			g_AP.ScaventronTrapCount--;
 		}
