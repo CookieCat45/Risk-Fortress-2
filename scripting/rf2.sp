@@ -65,6 +65,7 @@ bool g_bGameWon;
 bool g_bMapChanging;
 bool g_bConVarsModified;
 bool g_bPluginReloading;
+bool g_bWaitReloading;
 bool g_bTankBossMode;
 bool g_bRaidBossMode;
 bool g_bGoombaAvailable;
@@ -6436,7 +6437,7 @@ public void TF2_OnWaitingForPlayersStart()
 	g_bWaitingForPlayers = true;
 	CreateTimer(0.1, Timer_GameRulesOutputDelay, _, TIMER_FLAG_NO_MAPCHANGE); // Delay to ensure map logic runs properly
 	PrintToServer("%T", "WaitingStart", LANG_SERVER);
-	if (g_cvWaitingRestart.BoolValue)
+	if (g_bWaitReloading && g_cvWaitingRestart.BoolValue)
 	{
 		ReloadPlugin(false);
 	}

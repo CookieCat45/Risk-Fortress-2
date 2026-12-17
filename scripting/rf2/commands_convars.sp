@@ -217,6 +217,7 @@ public Action Command_ReloadRF2Wait(int client, int args)
 	}
 	
 	g_cvWaitingRestart.BoolValue = true;
+	g_bWaitReloading = true;
 	return Plugin_Handled;
 }
 
