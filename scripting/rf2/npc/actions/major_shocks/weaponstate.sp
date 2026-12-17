@@ -64,7 +64,7 @@ static int Update(RF2_MajorShocksWeaponStateAction action, RF2_MajorShocks actor
 			}
 			
 			if (!actor.IsReloading && IsValidEntity2(actor.Item.index) && actor.IsTargetValid() 
-				&& IsLOSClear(actor.index, actor.Target) && actor.FireTime <= 0.0)
+				&& actor.FireTime <= 0.0 && IsLOSClear(actor.index, actor.Target))
 			{
 				Activity activity = ACT_MP_ATTACK_STAND_PRIMARY;
 				actor.FireTime = actor.FireRate;
@@ -87,11 +87,11 @@ static int Update(RF2_MajorShocksWeaponStateAction action, RF2_MajorShocks actor
 					TR_TraceRayFilter(worldSpace, check, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceFilter_WallsOnly, actor.index);
 					if (TR_DidHit())
 					{
-						const float errorTolerance = 300.0;
+						const float errorTolerance = 90000.0;
 						float length[3];
 						TR_GetEndPosition(length);
 						SubtractVectors(length, targetPos, length);
-						if (GetVectorLength(length) > errorTolerance)
+						if (GetVectorLength(length, true) > errorTolerance)
 						{
 							float origin[3];
 							velocity = origin;
@@ -199,7 +199,7 @@ static int Update(RF2_MajorShocksWeaponStateAction action, RF2_MajorShocks actor
 						actor.IsReloading = false;
 					}
 				}
-				else if (actor.IsTargetValid() && IsLOSClear(actor.index, actor.Target) && actor.FireTime <= 0.0)
+				else if (actor.IsTargetValid() && actor.FireTime <= 0.0 && IsLOSClear(actor.index, actor.Target))
 				{
 					actor.IsReloading = false;
 				}
@@ -241,7 +241,7 @@ static int Update(RF2_MajorShocksWeaponStateAction action, RF2_MajorShocks actor
 	else
 	{
 		actor.FireTime -= interval;
-		if (actor.IsTargetValid() && IsLOSClear(actor.index, actor.Target) && actor.FireTime <= 0.0)
+		if (actor.IsTargetValid() && actor.FireTime <= 0.0 && IsLOSClear(actor.index, actor.Target))
 		{
 			action.AttackTime = GetGameTime()+0.4;
 			actor.FireTime = actor.FireRate;

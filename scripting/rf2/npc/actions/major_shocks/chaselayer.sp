@@ -44,11 +44,11 @@ static int Update(RF2_MajorShocksChaseLayerAction action, RF2_MajorShocks actor,
 			float pos[3];
 			CBaseEntity(actor.Target).WorldSpaceCenter(pos);
 			loco.FaceTowards(pos);
-			float dist = DistBetween(actor.index, actor.Target);
+			float dist = DistBetween(actor.index, actor.Target, true);
 			float myPos[3];
 			actor.WorldSpaceCenter(myPos);
 			TR_TraceRayFilter(myPos, pos, MASK_SOLID, RayType_EndPoint, TraceFilter_DispenserShield, actor.Team, TRACE_ENTITIES_ONLY);
-			if (dist > 350.0 || actor.WeaponState == MajorShocks_WeaponState_Melee || TR_DidHit())
+			if (dist > 122500.0 || actor.WeaponState == MajorShocks_WeaponState_Melee || TR_DidHit())
 			{
 				path.ComputeToTarget(bot, actor.Target);
 				actor.ShouldSlowDown = false;
