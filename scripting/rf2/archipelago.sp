@@ -19,6 +19,8 @@ enum struct APData
 	int Team;
 	bool NeedSlotData;
 	bool GoalTriggered;
+	bool StunTrap;
+	int ScaventronTrapCount;
 	StringMap GameInfo;
 	ArrayList SlotInfo;
 	JSONObject SlotData;
@@ -72,6 +74,8 @@ enum struct APData
 		this.CheckedLocations.Clear();
 		this.SlotInfo.Clear();
 		this.GoalTriggered = false;
+		this.StunTrap = false;
+		this.ScaventronTrapCount = 0;
 	}
 	
 	void DumpGameInfo(const char[] game, JSONObject gameJson)
@@ -565,6 +569,18 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 		{
 			JSONArray printData = element.Get("data");
 			char msg[512], type[32], text[512], dataName[256], tag[32];
+			if (element.HasKey("type"))
+			{
+				element.GetString("type", type, sizeof(type));
+				if (strcmp2(type, "Hint", false))
+				{
+					if (element.GetBool("found"))
+					{
+						continue; // ignore found hints - it just spams the chat
+					}
+				}
+			}
+			
 			for (int o = 0; o < printData.Length; o++)
 			{
 				JSONObject part = printData.Get(o);
@@ -610,7 +626,7 @@ public void AP_OnServerMessage(WebSocket ws, const JSONArray data, int wireSize)
 					else if (flags & 0b100)
 					{
 						// trap
-						tag = "{crimson}";
+						tag = "{darkorange}";
 					}
 					else
 					{
@@ -718,18 +734,45 @@ void AP_DoItemEffect(int item)
 	{
 		quality = item;
 	}
+	else if (item == 8)
+	{
+		// Stun Trap
+		g_AP.StunTrap = true;
+	}
+	else if (item == 9)
+	{
+		// Scaventron Trap
+		g_AP.ScaventronTrapCount++;
+		
+		// Force Mr. Scaventron to load if he isn't loaded already
+		Enemy scavengerLord = Enemy.FindByInternalName("scavenger_lord");
+		if (scavengerLord == NULL_ENEMY)
+		{
+			LoadEnemiesFromPack("enemies/scavenger_lord", true);
+		}
+	}
 	
 	if (quality != Quality_None)
 	{
-		int itemType = GetRandomItemEx(quality);
+		int itemType;
+		if (quality != Quality_Collectors)
+		{
+			itemType = GetRandomItemEx(quality);
+		}
+		
 		for (int i = 1; i <= MaxClients; i++)
 		{
 			if (IsClientInGame(i) && IsPlayerSurvivor(i))
 			{
-				if (quality == Quality_Strange && g_iPlayerEquipmentItem[i] != Item_Null)
+				if ((quality == Quality_Strange || quality == Quality_HauntedStrange) && g_iPlayerEquipmentItem[i] != Item_Null)
 				{
 					// don't remove the player's equipment if they already have one
 					continue;
+				}
+				
+				if (quality == Quality_Collectors)
+				{
+					itemType = GetRandomCollectorItem(TF2_GetPlayerClass(i));
 				}
 				
 				GiveItem(i, itemType, 1, true);
@@ -820,9 +863,13 @@ void AP_GenerateItems()
 		}
 		
 		crate.ArchipelagoID = array.GetInt(count);
+		crate.Type = Crate_Normal;
 		crate.SetModel(MODEL_GIFT);
 		crate.SetPropFloat(Prop_Send, "m_flModelScale", 1.5);
-		crate.ScaleHitbox(1.8);
+		crate.ScaleHitbox(2.4);
+		crate.CalculateCost();
+		crate.SetGlowColor(255, 150, 255, 255);
+		crate.SetRenderColor(255, 255, 255, 255);
 		count++;
 		if (count >= array.Length)
 			break;

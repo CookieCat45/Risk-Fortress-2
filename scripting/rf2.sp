@@ -4769,6 +4769,29 @@ public Action Timer_PlayerTimer(Handle timer)
 	
 	#if defined ARCHIPELAGO
 	AP_CheckItemQueue();
+	if (!g_bGracePeriod && g_bRoundActive)
+	{
+		if (g_AP.StunTrap)
+		{
+			for (int i = 1; i <= MaxClients; i++)
+			{
+				if (IsClientInGame(i) && IsPlayerAlive(i) && TF2_GetClientTeam(i) == TFTeam_Red)
+				{
+					TF2_StunPlayer(i, 5.0, _, TF_STUNFLAGS_GHOSTSCARE);
+				}
+			}
+			
+			g_AP.StunTrap = false;
+		}
+		
+		float delay;
+		while (g_AP.ScaventronTrapCount > 0)
+		{
+			CreateTimer(0.0+delay, Timer_SpawnScavengerLord);
+			delay += 0.2;
+			g_AP.ScaventronTrapCount--;
+		}
+	}
 	#endif
 	
 	int maxHealth, health, healAmount, weapon, ammoType;

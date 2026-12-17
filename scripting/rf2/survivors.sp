@@ -321,7 +321,21 @@ void MakeSurvivor(int client, int index, bool resetPoints=true, bool loadInvento
 					int quality = g_AP.ReceivedItems.GetInt(i);
 					if (AP_IsQualityItem(quality))
 					{
-						int item = GetRandomItemEx(quality);
+						if ((quality == Quality_Strange || quality == Quality_HauntedStrange) && g_iPlayerEquipmentItem[client] != Item_Null)
+						{
+							continue;
+						}
+						
+						int item;
+						if (quality == Quality_Collectors)
+						{
+							item = GetRandomCollectorItem(TF2_GetPlayerClass(client));
+						}
+						else
+						{
+							item = GetRandomItemEx(quality);
+						}
+						
 						GiveItem(client, item);
 						count++;
 					}
@@ -335,6 +349,8 @@ void MakeSurvivor(int client, int index, bool resetPoints=true, bool loadInvento
 			}
 			
 			CalculateDifficultyCoeff(); // so we get the extra crate spawns
+			float cashBonus = 1.0 + (2.0 * float(g_iLoopCount));
+			SetPlayerCash(client, 100.0 * RF2_Object_Base.GetCostMultiplier() * cashBonus * g_flStartMoneyMultiplier); // properly set starting cash
 		}
 		#endif
 	}
