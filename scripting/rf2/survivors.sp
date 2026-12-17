@@ -304,8 +304,39 @@ void MakeSurvivor(int client, int index, bool resetPoints=true, bool loadInvento
 			g_iSaveDataGivenItems[invIndex] += itemsToGive;
 		}
 		
+		#if defined ARCHIPELAGO
+		bool wasClaimed = g_bSaveDataSlotClaimed[invIndex];
+		#endif
 		g_bSaveDataSlotClaimed[invIndex] = true;
 		LoadSurvivorInventory(client, invIndex);
+		
+		#if defined ARCHIPELAGO
+		if ((!g_bGameInitialized || !wasClaimed) && AP_IsConnected() && g_AP.ReceivedItems)
+		{
+			if (g_AP.SlotData.GetInt("RefreshItemsOnNewRun"))
+			{
+				int count;
+				for (int i = 0; i < g_AP.ReceivedItems.Length; i++)
+				{
+					int quality = g_AP.ReceivedItems.GetInt(i);
+					if (AP_IsQualityItem(quality))
+					{
+						int item = GetRandomItemEx(quality);
+						GiveItem(client, item);
+						count++;
+					}
+				}
+				
+				float increase = g_AP.SlotData.GetFloat("RefreshItemsDifficultyIncrease");
+				if (increase > 0.0)
+				{
+					g_flDifficultyCoeffIncrease = float(count) * increase;
+				}
+			}
+			
+			CalculateDifficultyCoeff(); // so we get the extra crate spawns
+		}
+		#endif
 	}
 	else // we should still update our items in case this is a respawn
 	{

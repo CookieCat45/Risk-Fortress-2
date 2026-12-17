@@ -55,10 +55,12 @@ methodmap RF2_Object_Crate < RF2_Object_Base
 			.DefineIntField("m_iMultiType", _, "multitype")
 			.DefineIntField("m_hMultiItems")
 			.DefineIntField("m_hMultiUserTimer")
+			.DefineIntField("m_iArchipelagoID")
 			.DefineEntityField("m_hMultiDisplay")
 			.DefineEntityField("m_hMultiUser")
 			.DefineBoolField("m_bInitialized")
 			.DefineBoolField("m_bIsBonus")
+			.DefineBoolField("m_bHasRobotPart")
 		.EndDataMapDesc();
 		g_Factory.Install();
 		HookMapStart(Crate_OnMapStart);
@@ -178,6 +180,32 @@ methodmap RF2_Object_Crate < RF2_Object_Base
 		public set(bool value)
 		{
 			this.SetProp(Prop_Data, "m_bIsBonus", value);
+		}
+	}
+	
+	property int ArchipelagoID
+	{
+		public get()
+		{
+			return this.GetProp(Prop_Data, "m_iArchipelagoID");
+		}
+		
+		public set(int value)
+		{
+			this.SetProp(Prop_Data, "m_iArchipelagoID", value);
+		}
+	}
+	
+	property bool HasRobotPart
+	{
+		public get()
+		{
+			return asBool(this.GetProp(Prop_Data, "m_bHasRobotPart"));
+		}
+		
+		public set(bool value)
+		{
+			this.SetProp(Prop_Data, "m_bHasRobotPart", value);
 		}
 	}
 	
@@ -611,6 +639,7 @@ static void OnCreate(RF2_Object_Crate crate)
 {
 	crate.MultiDisplay = INVALID_ENT;
 	crate.MultiUser = INVALID_ENT;
+	crate.ArchipelagoID = 0;
 	SDKHook(crate.index, SDKHook_OnTakeDamage, Hook_OnCrateHit);
 	SDKHook(crate.index, SDKHook_Spawn, OnSpawn);
 	SDKHook(crate.index, SDKHook_SpawnPost, OnSpawnPost);
@@ -770,7 +799,18 @@ public Action Hook_OnCrateHit(int entity, int &attacker, int &inflictor, float &
 	crate.GetAbsOrigin(pos);
 	pos[2] += 40.0;
 	int item;
-	if (crate.Type == Crate_Collectors)
+	if (crate.ArchipelagoID > 0)
+	{
+		if (crate.HasRobotPart)
+		{
+			item = Item_RobotPart;
+		}
+		else
+		{
+			item = Item_Archipelago;
+		}
+	}
+	else if (crate.Type == Crate_Collectors)
 	{
 		item = GetRandomCollectorItem(TF2_GetPlayerClass(attacker));
 	}
@@ -858,6 +898,7 @@ public Action Hook_OnCrateHit(int entity, int &attacker, int &inflictor, float &
 		pack.WriteFloat(pos[0]);
 		pack.WriteFloat(pos[1]);
 		pack.WriteFloat(pos[2]);
+		pack.WriteCell(crate.ArchipelagoID);
 	}
 	
 	CreateTimer(removeTime, Timer_DeleteEntity, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
@@ -882,7 +923,9 @@ static void Timer_SpawnItem(Handle timer, DataPack pack)
 	pos[0] = pack.ReadFloat();
 	pos[1] = pack.ReadFloat();
 	pos[2] = pack.ReadFloat();
-	SpawnItem(item, pos, client, 6.0);
+	int apId = pack.ReadCell();
+	RF2_Item itemEnt = SpawnItem(item, pos, client, 6.0);
+	itemEnt.ArchipelagoID = apId;
 	if (client > 0 && !GetCookieBool(client, g_coTutorialItemPickup))
 	{
 		PrintKeyHintText(client, "%t", "ItemPickupTutorial");

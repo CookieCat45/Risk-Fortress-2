@@ -31,6 +31,7 @@ bool g_bItemMultiplayerOnly[MAX_ITEMS];
 bool g_bItemExcludeFromLog[MAX_ITEMS];
 bool g_bItemScavengerNoSpawnWith[MAX_ITEMS];
 bool g_bItemScavengerNoPickup[MAX_ITEMS];
+bool g_bItemNoAddToInventory[MAX_ITEMS];
 bool g_bLaserHitDetected[MAX_EDICTS];
 
 // Unusual effects
@@ -229,6 +230,7 @@ int LoadItems(const char[] customPath="")
 			g_bItemExcludeFromLog[item] = asBool(itemKey.GetNum("exclude_from_log", false));
 			g_bItemScavengerNoSpawnWith[item] = asBool(itemKey.GetNum("scavenger_no_spawn_with", false));
 			g_bItemScavengerNoPickup[item] = asBool(itemKey.GetNum("scavenger_no_pickup", false));
+			g_bItemNoAddToInventory[item] = asBool(itemKey.GetNum("no_add_to_inventory", false));
 			if (item == ItemScout_LongFallBoots && !IsGoombaAvailable())
 			{
 				// this item requires the goomba stomp plugin to function
@@ -2834,6 +2836,7 @@ int GetQualityColorTag(int quality, char[] buffer, int size)
 		case Quality_Collectors: cells = strcopy(buffer, size, "{collectors}");
 		case Quality_Strange: cells = strcopy(buffer, size, "{strange}");
 		case Quality_Haunted, Quality_HauntedStrange: cells = strcopy(buffer, size, "{haunted}");
+		case Quality_Archipelago: cells = strcopy(buffer, size, "{pink}");
 	}
 	
 	return cells;
@@ -2852,6 +2855,7 @@ int GetQualityName(int quality, char[] buffer, int size, int client=LANG_SERVER)
 		case Quality_Strange: cells = FormatEx(buffer, size, "%t", "StrangeQuality");
 		case Quality_Haunted, Quality_HauntedStrange: cells = FormatEx(buffer, size, "%t", "HauntedQuality");
 		case Quality_Community: cells = FormatEx(buffer, size, "%t", "CommunityQuality");
+		case Quality_Archipelago: cells = FormatEx(buffer, size, "%t", "APQuality");
 	}
 	
 	return cells;
@@ -2868,6 +2872,7 @@ int GetActualItemQuality(int quality)
 		case Quality_Strange: return TF2Quality_Strange;
 		case Quality_Haunted, Quality_HauntedStrange: return TF2Quality_Haunted;
 		case Quality_Community: return TF2Quality_Community;
+		case Quality_Archipelago: return TF2Quality_Valve;
 	}
 	
 	return TF2Quality_Normal;

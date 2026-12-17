@@ -138,6 +138,15 @@ static int OnCommandString(RF2_ProvidenceMainAction action, RF2_Providence boss,
 	    boss.HealthText.SetHealthColor(HEALTHCOLOR_HIGH, {65, 0, 100, 255});
         boss.SetGlow(true);
         boss.SetGlowColor(120, 0, 120, 255);
+        
+        // Hotfix
+        for (int i = 1; i <= MaxClients; i++)
+        {
+            if (IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) == TEAM_ENEMY)
+            {
+                SilentlyKillPlayer(i);
+            }
+        }
     }
     else if (strcmp2(command, "retreat_phase") && boss.Phase == ProvidencePhase_Solo)
     {

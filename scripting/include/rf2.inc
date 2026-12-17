@@ -132,6 +132,8 @@ enum
 	ItemStrange_PocketYeti = 112,
 	ItemStrange_MK50 = 113,
 	ItemStrange_HumanCannonball = 114,
+	Item_Archipelago = 115,
+	Item_RobotPart = 116,
 	Item_MaxValid,
 };
 
@@ -146,6 +148,7 @@ enum
 	Quality_Strange,
 	Quality_HauntedStrange,
 	Quality_Community,
+	Quality_Archipelago,
 	Quality_MaxValid,
 };
 

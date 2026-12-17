@@ -425,6 +425,7 @@ int SpawnObjects()
 	}
 	
 	// now spawn regular objects
+	DebugMsg("%f", g_flDifficultyCoeff);
 	int maxSurvivors = g_cvMaxSurvivors.IntValue;
 	int survivorCount = RF2_GetSurvivorCount();
 	float playerMultiplier = 1.0 + (float((survivorCount-1)) * 0.85);

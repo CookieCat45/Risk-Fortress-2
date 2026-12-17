@@ -1032,6 +1032,12 @@ float GetPlayerReloadMod(int client, int weapon=INVALID_ENT, bool update=false)
 			const float penalty = 0.5;
 			multiplier = Pow(multiplier, penalty);
 		}
+		
+		if (StrContains(classname, "tf_weapon_sniperrifle") != -1 || strcmp2(classname, "tf_weapon_compound_bow"))
+		{
+			const float penalty = 0.7;
+			multiplier = Pow(multiplier, penalty);
+		}
 	}
 	
 	multiplier = fmax(1.0 / multiplier, 0.01);
