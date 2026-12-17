@@ -27,11 +27,21 @@
 
 #undef REQUIRE_EXTENSIONS
 #tryinclude <SteamWorks>
+#tryinclude <json>
+#if defined _json_included
+#tryinclude <websocket> // this file includes json and forcefully defines REQUIRE_EXTENSIONS after, comment out the lines that do this to compile properly
+#endif
+#if !defined REQUIRE_EXTENSIONS
 #define REQUIRE_EXTENSIONS
+#endif
 
 #undef REQUIRE_PLUGIN
 #tryinclude <goomba>
 #define REQUIRE_PLUGIN
+
+#if defined _websocket_included && defined _json_included
+#define ARCHIPELAGO
+#endif
 
 public Plugin myinfo =
 {
@@ -55,6 +65,7 @@ bool g_bGameWon;
 bool g_bMapChanging;
 bool g_bConVarsModified;
 bool g_bPluginReloading;
+bool g_bWaitReloading;
 bool g_bTankBossMode;
 bool g_bRaidBossMode;
 bool g_bGoombaAvailable;
@@ -85,7 +96,12 @@ char g_szCurrentEnemyGroup[64];
 Address g_aEngineServer;
 Address g_aGameEventManager;
 ConVar g_cvSvCheats;
+ConVar g_cvWaitingRestart;
 ArrayList g_hAvailableLanguages;
+#if defined ARCHIPELAGO
+	WebSocket g_hSocket;
+	APData g_AP;
+#endif
 
 // Map settings
 bool g_bDisableEurekaTeleport;
@@ -115,6 +131,7 @@ int g_iRF2GameRulesEntity = INVALID_ENT;
 // Difficulty
 float g_flSecondsPassed;
 float g_flDifficultyCoeff;
+float g_flDifficultyCoeffIncrease;
 float g_flRoundStartSeconds;
 bool g_bTeleporterEventReminder;
 
@@ -451,6 +468,11 @@ ConVar g_cvDebugDontEndGame;
 ConVar g_cvDebugShowObjectSpawns;
 ConVar g_cvDebugUseAltMapSettings;
 ConVar g_cvDebugDisableEnemySpawning;
+#if defined ARCHIPELAGO
+	ConVar g_cvArchipelagoAllowed;
+	ConVar g_cvArchipelagoConnectionCache;
+	ConVar g_cvArchipelagoNoTLS;
+#endif
 
 // Cookies
 Cookie g_coMusicEnabled;
@@ -483,6 +505,18 @@ public const char g_szTeddyBearSounds[][] =
 	"rf2/sfx/bear1.wav",
 	"rf2/sfx/bear2.wav",
 	"rf2/sfx/bear3.wav",
+};
+
+public const char g_szRobotPartSprites[][] =
+{
+	"materials/backpack/crafting/mvm_robits_01.vmt",
+	"materials/backpack/crafting/mvm_robits_02.vmt",
+	"materials/backpack/crafting/mvm_robits_03.vmt",
+	"materials/backpack/crafting/mvm_robits_04.vmt",
+	"materials/backpack/crafting/mvm_robits_05.vmt",
+	"materials/backpack/crafting/mvm_robits_06.vmt",
+	"materials/backpack/crafting/mvm_robits_07.vmt",
+	"materials/backpack/crafting/mvm_robits_08.vmt",
 };
 
 #include "rf2/overrides.sp"
@@ -542,6 +576,9 @@ public const char g_szTeddyBearSounds[][] =
 #include "rf2/natives_forwards.sp"
 #include "rf2/commands_convars.sp"
 #include "rf2/achievements.sp"
+#if defined ARCHIPELAGO
+	#include "rf2/archipelago.sp"
+#endif
 #include "rf2/npc/nav.sp"
 #include "rf2/npc/tf_bot.sp"
 #include "rf2/npc/npc_base.sp"
@@ -605,6 +642,7 @@ public void OnPluginStart()
 	g_hCustomTracksDuration = new ArrayList();
 	g_iFileTime = GetPluginModifiedTime();
 	g_cvSvCheats = FindConVar("sv_cheats");
+	g_cvWaitingRestart = FindConVar("mp_waitingforplayers_restart");
 	if (g_cvHiddenServerStartTime.FloatValue == 0.0)
 	{
 		g_cvHiddenServerStartTime.FloatValue = GetEngineTime();
@@ -1197,6 +1235,21 @@ public void OnMapStart()
 		g_hHudTimer = CreateTimer(0.1, Timer_PlayerHud, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 		if (!g_bChangeDetected)
 			g_flNextAutoReloadCheckTime = GetTickedTime()+1.0;
+			
+		#if defined ARCHIPELAGO
+		char value[512];
+		g_cvArchipelagoConnectionCache.GetString(value, sizeof(value));
+		if (value[0])
+		{
+			InsertServerCommand("rf2_ap_set_connection_info %s; rf2_ap_connect", value);
+			ServerExecute();
+		}
+		
+		if (AP_IsConnected() && g_AP.GoalTriggered)
+		{
+			AP_TriggerGoal();
+		}
+		#endif
 	}
 	else
 	{
@@ -1204,6 +1257,7 @@ public void OnMapStart()
 		LogMessage("The current map (%s) isn't an RF2-compatible map. RF2 will be disabled. Prefix your map's name with \"rf2_\" if this is in error.", mapName);
 	}
 	
+	g_cvArchipelagoConnectionCache.SetString("");
 	LogMessage("Time taken to load: %f seconds", GetEngineTime()-engineTime);
 }
 
@@ -1452,6 +1506,9 @@ void LoadAssets()
 	g_iBeamModel = PrecacheModel2(MAT_BEAM, true);
 	PrecacheModel2(MODEL_ROLLERMINE, true);
 	PrecacheModel2(MODEL_ROLLERMINE_SPIKES, true);
+	#if defined ARCHIPELAGO
+	PrecacheModel2(MODEL_GIFT, true);
+	#endif
 	
 	// Sounds
 	PrecacheSound2(SND_ITEM_PICKUP, true);
@@ -1520,6 +1577,9 @@ void LoadAssets()
 	PrecacheSound2(SND_BOSS_DEATH, true);
 	PrecacheSound2(SND_MEDSHIELD_DEPLOY, true);
 	PrecacheSound2(SND_SHIELD_BREAK, true);
+	#if defined ARCHIPELAGO
+	PrecacheSound2(SND_AP_PROG, true);
+	#endif
 	PrecacheSound2("weapons/flame_thrower_loop.wav", true);
 	PrecacheSound2("weapons/flame_thrower_start.wav", true);
 	PrecacheSound2("weapons/flame_thrower_end.wav", true);
@@ -1572,6 +1632,7 @@ void LoadAssets()
 	AddSoundToDownloadsTable(SND_1UP);
 	AddSoundToDownloadsTable(SND_EVIL_LAUGH);
 	PrecacheSoundArray(g_szTeddyBearSounds, sizeof(g_szTeddyBearSounds));
+	PrecacheModelArray(g_szRobotPartSprites, sizeof(g_szRobotPartSprites), false);
 }
 
 void ResetConVars()
@@ -1926,6 +1987,7 @@ public Action OnRoundStart(Event event, const char[] eventName, bool dontBroadca
 	g_bGracePeriod = true;
 	g_bRoundEnding = false;
 	g_szCurrentEnemyGroup = "";
+	DebugMsg("Starting round...");
 	if (!CreateSurvivors())
 	{
 		g_bRoundActive = false;
@@ -1994,6 +2056,12 @@ public Action OnRoundStart(Event event, const char[] eventName, bool dontBroadca
 	}
 	
 	SpawnObjects();
+	#if defined ARCHIPELAGO
+	if (AP_IsConnected())
+	{
+		AP_GenerateItems();
+	}
+	#endif
 	g_flCurrentCostMult = RF2_Object_Base.GetCostMultiplier();
 	
 	// fix map-spawned objects having no collision(?)
@@ -4238,6 +4306,19 @@ public Action Timer_PlayerHud(Handle timer)
 		}
 		
 		miscText = "";
+		#if defined ARCHIPELAGO
+		if (AP_IsConnected())
+		{
+			char map[256];
+			GetCurrentMap(map, sizeof(map));
+			JSONArray itemsRemaining = AP_GetMapCrateLocations(map);
+			if (itemsRemaining && itemsRemaining.Length > 0)
+			{
+				Format(miscText, sizeof(miscText), "%t", "APItemsRemaining", miscText, itemsRemaining.Length, AP_GetRemainingCrates());
+			}
+		}
+		#endif
+		
 		Call_StartForward(g_fwOnMiscTextWriting);
 			Call_PushCell(i);
 			Call_PushStringEx(miscText, sizeof(miscText), SM_PARAM_STRING_COPY, SM_PARAM_COPYBACK);
@@ -4613,7 +4694,7 @@ public Action Timer_Difficulty(Handle timer)
 			{
 				if (IsClientInGame(i) && IsPlayerSurvivor(i))
 				{
-					PrintHintText(i, "Remember, as time passes, the strength of the enemy increases. Don't forget to activate the Teleporter!");
+					PrintHintText(i, "%t", "TeleporterHint");
 				}
 			}
 		}
@@ -4621,25 +4702,10 @@ public Action Timer_Difficulty(Handle timer)
 		g_bTeleporterEventReminder = true;
 	}
 	
-	float timeFactor = g_flSecondsPassed / 10.0;
-	float playerFactor = fmax(1.0 + float(RF2_GetSurvivorCount()-1) * 0.12, 1.0);
-	float value = fmax(1.08 - (0.005 * float(RF2_GetSurvivorCount()-1)), 1.02);
-	float stageFactor = Pow(value, float(g_iStagesCompleted));
-	float difficultyFactor = GetDifficultyFactor(RF2_GetDifficulty());
-	float oldDifficultyCoeff = g_flDifficultyCoeff;
-	g_flDifficultyCoeff = (timeFactor * stageFactor * playerFactor) * difficultyFactor;
-	g_flDifficultyCoeff *= g_cvDifficultyScaleMultiplier.FloatValue;
-	g_flDifficultyCoeff = fmax(g_flDifficultyCoeff, oldDifficultyCoeff);
-
-	if (g_cvDebugShowDifficultyCoeff.BoolValue)
-	{
-		PrintCenterTextAll("g_flDifficultyCoeff = %f", g_flDifficultyCoeff);
-	}
-
+	CalculateDifficultyCoeff();
 	int currentLevel = RF2_GetEnemyLevel();
 	g_iEnemyLevel = imax(RoundToFloor(1.0 + g_flDifficultyCoeff / (g_cvSubDifficultyIncrement.FloatValue / 4.0)), currentLevel);
 	g_iEnemyLevel = imax(g_iEnemyLevel, 1);
-	
 	if (g_iEnemyLevel > currentLevel) // enemy level just increased
 	{
 		RF2_PrintToChatAll("%t", "EnemyLevelUp", currentLevel, g_iEnemyLevel);
@@ -4670,6 +4736,24 @@ public Action Timer_Difficulty(Handle timer)
 	return Plugin_Continue;
 }
 
+void CalculateDifficultyCoeff()
+{
+	float timeFactor = g_flSecondsPassed / 10.0;
+	float playerFactor = fmax(1.0 + float(RF2_GetSurvivorCount()-1) * 0.12, 1.0);
+	float value = fmax(1.08 - (0.005 * float(RF2_GetSurvivorCount()-1)), 1.02);
+	float stageFactor = Pow(value, float(g_iStagesCompleted));
+	float difficultyFactor = GetDifficultyFactor(RF2_GetDifficulty());
+	float oldDifficultyCoeff = g_flDifficultyCoeff;
+	g_flDifficultyCoeff = (timeFactor * stageFactor * playerFactor) * difficultyFactor;
+	g_flDifficultyCoeff += g_flDifficultyCoeffIncrease;
+	g_flDifficultyCoeff *= g_cvDifficultyScaleMultiplier.FloatValue;
+	g_flDifficultyCoeff = fmax(g_flDifficultyCoeff, oldDifficultyCoeff);
+	if (g_cvDebugShowDifficultyCoeff.BoolValue)
+	{
+		PrintCenterTextAll("g_flDifficultyCoeff = %f", g_flDifficultyCoeff);
+	}
+}
+
 public Action Timer_PlayerTimer(Handle timer)
 {
 	if (!g_bPluginEnabled)
@@ -4682,6 +4766,33 @@ public Action Timer_PlayerTimer(Handle timer)
 	{
 		PrintCenterTextAll("%t", "ServerRestart");
 	}
+	
+	#if defined ARCHIPELAGO
+	AP_CheckItemQueue();
+	if (!g_bGracePeriod && g_bRoundActive)
+	{
+		if (g_AP.StunTrap)
+		{
+			for (int i = 1; i <= MaxClients; i++)
+			{
+				if (IsClientInGame(i) && IsPlayerAlive(i) && TF2_GetClientTeam(i) == TFTeam_Red)
+				{
+					TF2_StunPlayer(i, 5.0, _, TF_STUNFLAGS_GHOSTSCARE);
+				}
+			}
+			
+			g_AP.StunTrap = false;
+		}
+		
+		float delay;
+		while (g_AP.ScaventronTrapCount > 0)
+		{
+			CreateTimer(0.0+delay, Timer_SpawnScavengerLord);
+			delay += 0.2;
+			g_AP.ScaventronTrapCount--;
+		}
+	}
+	#endif
 	
 	int maxHealth, health, healAmount, weapon, ammoType;
 	int sentry = INVALID_ENT;
@@ -6349,6 +6460,10 @@ public void TF2_OnWaitingForPlayersStart()
 	g_bWaitingForPlayers = true;
 	CreateTimer(0.1, Timer_GameRulesOutputDelay, _, TIMER_FLAG_NO_MAPCHANGE); // Delay to ensure map logic runs properly
 	PrintToServer("%T", "WaitingStart", LANG_SERVER);
+	if (g_bWaitReloading && g_cvWaitingRestart.BoolValue)
+	{
+		ReloadPlugin(false);
+	}
 }
 
 public void Timer_GameRulesOutputDelay(Handle timer)

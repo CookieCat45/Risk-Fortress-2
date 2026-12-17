@@ -157,6 +157,16 @@ void GameVictory()
 	}
 
 	CreateTimer(30.0, Timer_GameOver, _, TIMER_FLAG_NO_MAPCHANGE);
+	#if defined ARCHIPELAGO
+	if (AP_CanReachGoal())
+	{
+		if (IsInUnderworld() && g_AP.SlotData.GetInt("Goal") == Goal_Gravestone_Parts
+			|| IsInFinalMap() && g_AP.SlotData.GetInt("Goal") == Goal_RobotFactory_Parts)
+		{
+			AP_TriggerGoal();
+		}
+	}
+	#endif
 }
 
 void CreateSteelVictoryFlag()
@@ -274,6 +284,17 @@ void ReloadPlugin(bool changeMap=true)
 		ReplaceStringEx(fileName, sizeof(fileName), ".smx", "");
 		InsertServerCommand("sm plugins load_unlock; sm plugins reload %s; sm_reload_translations", fileName);
 	}
+	
+	#if defined ARCHIPELAGO
+	if (AP_IsConnected())
+	{
+		// cache connection info into a convar so we can auto reconnect when the plugin reloads
+		char value[512];
+		FormatEx(value, sizeof(value), "\"%s\" \"%s\" \"%s\"", g_AP.Host, g_AP.SlotName, g_AP.Password);
+		g_cvArchipelagoConnectionCache.SetString(value);
+		AP_Disconnect();
+	}
+	#endif
 }
 
 void ExtendWaitTime()
@@ -877,6 +898,14 @@ void SetAllInArray(any[] array, int size, any value)
 		array[i] = value;
 }
 
+stock void EnsureDirectory(const char[] dir)
+{
+	if (!DirExists(dir))
+	{
+		DebugMsg("Creating directory: %s", dir);
+		CreateDirectory(dir, _, true);
+	}
+}
 
 float AngleNormalize(float angle)
 {

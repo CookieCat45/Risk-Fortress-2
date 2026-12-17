@@ -1160,7 +1160,7 @@ bool TFBot_ShouldUseEquipmentItem(TFBot bot)
 					if (i == bot.Client || !IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) != team)
 						continue;
 					
-					if (GetClientHealth(i) <= RF2_GetCalculatedMaxHealth(i)/2 && DistBetween(bot.Client, i, true) < 500.0)
+					if (GetClientHealth(i) <= RF2_GetCalculatedMaxHealth(i)/2 && DistBetween(bot.Client, i) < 500.0)
 					{
 						if (IsBoss(i))
 							return true; // always heal bosses

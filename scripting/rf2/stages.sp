@@ -279,6 +279,27 @@ ArrayList GetMapsForStage(int stage)
 		}
 	}
 	
+	// Shuffle the list around
+	for (int i = 0; i < mapList.Length; i++)
+	{
+		mapList.SwapAt(GetRandomInt(0, mapList.Length-1), i);
+	}
+	
+	#if defined ARCHIPELAGO
+	if (AP_IsConnected())
+	{
+		// In Archipelago, try to prioritize maps that have remaining checks
+		for (int i = mapList.Length-1; i >= 0 && mapList.Length > 1; i--)
+		{
+			mapList.GetString(i, map, sizeof(map));
+			if (!AP_HasMapPass(map) || AP_IsMapCleared(map))
+			{
+				mapList.Erase(i);
+			}
+		}
+	}
+	#endif
+	
 	delete directory;
 	return mapList;
 }

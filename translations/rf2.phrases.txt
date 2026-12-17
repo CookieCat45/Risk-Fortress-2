@@ -499,6 +499,11 @@
 		"en"		"\nTeleporter Charge: {1} percent...\nBosses Left: {2}"
 	}
 	
+	"TeleporterHint"
+	{
+		"en"		"Remember, as time passes, the strength of the enemy increases. Don't forget to activate the Teleporter!"
+	}
+	
 	"OutsideTeleporter"
 	{
 		"#format"	"{1:.0f},{2:d}"
@@ -1472,6 +1477,92 @@
 		"en"		"BEWARE!\nLord Scaventron is coming for you!"
 	}
 	
+	"APSetConnectionInfo"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{pink}[Archipelago]{default} Connection info set to: {yellow}{1} {blue}{2}"
+	}
+	
+	"APSetConnectionInfoUsage"
+	{
+		"en"		"Usage: rf2_ap_set_connection_info <address:port> <slot name> <password>"
+	}
+	
+	"APDisabled"
+	{
+		"en"		"{pink}[Archipelago]{default} Archipelago is {red}not enabled{default} on this server."
+	}
+	
+	"APConnectNoInfo"
+	{
+		"en"		"{pink}[Archipelago]{default} Set the connection info first by using {yellow}rf2_ap_set_connection_Info"
+	}
+	
+	"APConnecting"
+	{
+		"en"		"{pink}[Archipelago]{default} Connecting..."
+	}
+	
+	"APDisconnectFirst"
+	{
+		"en"		"{pink}[Archipelago]{default} You can't change the connection info while you're connected. Disconnect first using {yellow}rf2_ap_disconnect"
+	}
+	
+	"APAlreadyConnected"
+	{
+		"en"		"{pink}[Archipelago]{default} You are already connected. Disconnect first using {yellow}rf2_ap_disconnect"
+	}
+	
+	"APWebSocketError"
+	{
+		"#format"	"{1:s}"
+		"en"		"{pink}[Archipelago]{default} {red}An error has occured: {default}{1}"
+	}
+	
+	"APWebSocketClosed"
+	{
+		"#format"	"{1:d},{2:s}"
+		"en"		"{pink}[Archipelago]{default} {red}The connection was closed: {default}{2} (Code: {1})"
+	}
+	
+	"APWebSocketOpened"
+	{
+		"en"		"{pink}[Archipelago]{default} Connection opened, awaiting room information..."
+	}
+	
+	"APDataPackageLoad"
+	{
+		"en" 		"{pink}[Archipelago]{default} Loading server data package..."
+	}
+	
+	"APConnectSuccess"
+	{
+		"en"		"{pink}[Archipelago]{default} {green}Connection successful"
+	}
+	
+	"APMenuTitle"
+	{
+		"#format"	"{1:s},{2:d},{3:d}"
+		"en"		"Archipelago Menu\nSlot Name: {1}\nRobot Parts: {2}/{3}\n"
+	}
+	
+	"APMenuNoPass"
+	{
+		"#format"	"{1:s}"
+		"en"		"{1} [NO PASS]"
+	}
+	
+	"APMenuMapChecks"
+	{
+		"#format"	"{1:s},{2:d},{3:d}"
+		"en"		"{1} - Checks {2}/{3}"
+	}
+	
+	"APTLSFailed"
+	{
+		"en"		"TLS connection failed, trying again without TLS in 3 seconds..."
+	}
+	
 	"Scrap"
 	{
 		"en"		"Scrap"
@@ -1580,6 +1671,11 @@
 	"CommunityQuality"
 	{
 		"en"		"Community"
+	}
+	
+	"APQuality"
+	{
+		"en"		"Archipelago"
 	}
 	
 	"Burning Flames"

@@ -35,6 +35,7 @@ void LoadCommandsAndCvars()
 	RegAdminCmd("rf2_load_bosses", Command_LoadBosses, ADMFLAG_ROOT, "Loads a boss configuration file.");
 	RegAdminCmd("rf2_changeteam", Command_ChangeTeam, ADMFLAG_SLAY);
 	RegAdminCmd("rf2_testvote", Command_TestVote, ADMFLAG_ROOT);
+	RegAdminCmd("rf2_reloadwait", Command_ReloadRF2Wait, ADMFLAG_ROOT, "Reloads the plugin and starts the Waiting for Players sequence");
 	
 	RegConsoleCmd("rf2_settings", Command_ClientSettings, "Configure your personal settings.");
 	RegConsoleCmd("rf2_items", Command_Items, "Opens the Survivor item management menu. TAB+E can be used to open this menu as well.");
@@ -58,6 +59,16 @@ void LoadCommandsAndCvars()
 	RegConsoleCmd("rf2", Command_HelpMenu, "Shows the help menu.");
 	RegConsoleCmd("rf2_forfeit_items", Command_ForfeitItems, "Forfeit all of your items to others in multiplayer.");
 	RegConsoleCmd("rf2_forfeit", Command_ForfeitItems, "Forfeit all of your items to others in multiplayer.");
+	#if defined ARCHIPELAGO
+		RegAdminCmd("rf2_ap_set_connection_info", Command_APSetConnectionInfo, ADMFLAG_SLAY, "Sets the Archipelago server connection info");
+		RegAdminCmd("rf2_ap_connect", Command_APConnect, ADMFLAG_SLAY, "Connects to the Archipelago server. Set connection info with rf2_ap_set_connection_info");
+		RegAdminCmd("rf2_ap_disconnect", Command_APDisconnect, ADMFLAG_SLAY, "Disconnects from the Archipelago server");
+		RegConsoleCmd("rf2_ap_say", Command_APSay, "Sends a chat message to the Archipelago server");
+		RegConsoleCmd("rf2_ap_menu", Command_APMenu, "Opens the Archipelago menu");
+		RegConsoleCmd("rf2_ap", Command_APMenu, "Opens the Archipelago menu");
+		RegConsoleCmd("rf2_archipelago", Command_APMenu, "Opens the Archipelago menu");
+		RegConsoleCmd("rf2_archipelago_menu", Command_APMenu, "Opens the Archipelago menu");
+	#endif
 	
 	CreateConVar("rf2_plugin_version", PLUGIN_VERSION, "Plugin version. Don't touch this please.", FCVAR_NOTIFY|FCVAR_DONTRECORD);
 	char buffer[8];
@@ -149,6 +160,11 @@ void LoadCommandsAndCvars()
 	g_cvEnableGiantPainSounds = CreateConVar("rf2_enable_giant_pain_sounds", "0", "Enables giant robot pain voices", FCVAR_NOTIFY, true, 0.0);
 	IntToString(MaxClients, buffer, sizeof(buffer));
 	g_cvMaxBots = CreateConVar("rf2_max_bots", buffer, "Max number of bots allowed in the server", FCVAR_NOTIFY, true, 0.0);
+	#if defined ARCHIPELAGO
+		g_cvArchipelagoAllowed = CreateConVar("rf2_archipelago_allowed", "0", "Enable Archipelago randomizer support", FCVAR_NOTIFY, true, 0.0);
+		g_cvArchipelagoConnectionCache = CreateConVar("rf2_archipelago_connection_cache", "", "", FCVAR_HIDDEN|FCVAR_DONTRECORD);
+		g_cvArchipelagoNoTLS = CreateConVar("rf2_archipelago_no_tls", "0", "", FCVAR_HIDDEN|FCVAR_DONTRECORD);
+	#endif
 	
 	// Debug
 	RegAdminCmd("rf2_hiddenslot_test", Command_TestHiddenSlot, ADMFLAG_ROOT);
@@ -189,6 +205,19 @@ public Action Command_FullyReloadRF2(int client, int args)
 	}
 	
 	ReloadPlugin();
+	return Plugin_Handled;
+}
+
+public Action Command_ReloadRF2Wait(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	g_cvWaitingRestart.BoolValue = true;
+	g_bWaitReloading = true;
 	return Plugin_Handled;
 }
 
@@ -2538,3 +2567,163 @@ public Action Command_TestVote(int client, int args)
 	StartDifficultyVote();
 	return Plugin_Handled;
 }
+
+#if defined ARCHIPELAGO
+public Action Command_APMenu(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (client == 0)
+	{
+		RF2_ReplyToCommand(client, "%t", "OnlyInGame");
+		return Plugin_Handled;
+	}
+	
+	if (!AP_IsConnected())
+	{
+		RF2_ReplyToCommand(client, "%t", "APDisabled");
+		return Plugin_Handled;
+	}
+	
+	OpenAPMenu(client);
+	return Plugin_Handled;
+}
+
+void OpenAPMenu(int client)
+{
+	SetGlobalTransTarget(client);
+	Menu menu = new Menu(Menu_Archipelago);
+	menu.SetTitle("%t", "APMenuTitle", g_AP.SlotName, g_AP.GetItemCountByName("Robot Part"), g_AP.SlotData.GetInt("RequiredRobotParts"));
+	JSONObject obj = g_AP.SlotData.Get("MapLocations");
+	JSONObjIter iter = new JSONObjIter(obj);
+	char key[256], display[128];
+	while (iter.HasNext)
+	{
+		iter.Next(key, sizeof(key));
+		if (!AP_HasMapPass(key))
+		{
+			FormatEx(display, sizeof(display), "%t", "APMenuNoPass", key);
+			menu.AddItem(key, display, ITEMDRAW_DISABLED);
+			continue;
+		}
+		
+		JSONArray remaining = AP_GetMapCrateLocations(key);
+		JSONArray total = AP_GetMapCrateLocations(key, false);
+		int checked = total.Length-remaining.Length;
+		FormatEx(display, sizeof(display), "%t", "APMenuMapChecks", key, checked, total.Length);
+		menu.AddItem(key, display, checked >= total.Length ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+		delete remaining; delete total;
+	}
+	
+	delete obj; delete iter;
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int Menu_Archipelago(Menu menu, MenuAction action, int param1, int param2)
+{
+	switch (action)
+	{
+		case MenuAction_Select: OpenAPMenu(param1);
+		case MenuAction_End: delete menu;
+	}
+	
+	return 0;
+}
+
+public Action Command_APSay(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (!AP_IsConnected())
+	{
+		RF2_ReplyToCommand(client, "%t", "APDisabled");
+		return Plugin_Handled;
+	}
+	
+	JSONObject say = new JSONObject();
+	say.SetString("cmd", "Say");
+	char msg[2048];
+	GetCmdArg(1, msg, sizeof(msg));
+	say.SetString("text", msg);
+	AP_SendJSON(say);
+	delete say;
+	return Plugin_Handled;
+}
+
+public Action Command_APSetConnectionInfo(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (!AP_IsAllowed())
+	{
+		RF2_ReplyToCommand(client, "%t", "APDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (args < 2)
+	{
+		RF2_ReplyToCommand(client, "%t", "APSetConnectionInfoUsage");
+		return Plugin_Handled;
+	}
+	
+	if (AP_IsConnected())
+	{
+		RF2_ReplyToCommand(client, "%t", "APDisconnectFirst");
+		return Plugin_Handled;
+	}
+	
+	GetCmdArg(1, g_AP.Host, sizeof(g_AP.Host));
+	GetCmdArg(2, g_AP.SlotName, sizeof(g_AP.SlotName));
+	RF2_PrintToChatAll("%t", "APSetConnectionInfo", g_AP.Host, g_AP.SlotName);
+	return Plugin_Handled;
+}
+
+public Action Command_APConnect(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (!AP_IsAllowed())
+	{
+		RF2_ReplyToCommand(client, "%t", "APDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (!g_AP.Host[0] || !g_AP.SlotName[0])
+	{
+		RF2_ReplyToCommand(client, "%t", "APConnectNoInfo");
+		return Plugin_Handled;
+	}
+	
+	if (AP_IsConnected())
+	{
+		RF2_ReplyToCommand(client, "%t", "APAlreadyConnected");
+		return Plugin_Handled;
+	}
+	
+	AP_Open(g_cvArchipelagoNoTLS.BoolValue);
+	return Plugin_Handled;
+}
+
+public Action Command_APDisconnect(int client, int args)
+{
+	g_cvArchipelagoNoTLS.BoolValue = false;
+	AP_Disconnect();
+	return Plugin_Handled;
+}
+#endif

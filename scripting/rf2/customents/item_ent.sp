@@ -25,6 +25,7 @@ methodmap RF2_Item < CBaseEntity
 		g_Factory.DeriveFromClass("env_sprite");
 		g_Factory.BeginDataMapDesc()
 			.DefineIntField("m_iIndex", _, "type")
+			.DefineIntField("m_iArchipelagoID")
 			.DefineBoolField("m_bDropped")
 			.DefineBoolField("m_bShuffled")
 			.DefineEntityField("m_hItemOwner")
@@ -135,6 +136,19 @@ methodmap RF2_Item < CBaseEntity
 		}
 	}
 
+	property int ArchipelagoID
+	{
+		public get()
+		{
+			return this.GetProp(Prop_Data, "m_iArchipelagoID");
+		}
+		
+		public set(int value)
+		{
+			this.SetProp(Prop_Data, "m_iArchipelagoID", value);
+		}
+	}
+
 	property int WorldText
 	{
 		public get()
@@ -168,6 +182,7 @@ methodmap RF2_Item < CBaseEntity
 			case Quality_Collectors:	SetVariantColor({255, 100, 100, 160});
 			case Quality_Haunted, 
 				Quality_HauntedStrange:	SetVariantColor({125, 255, 255, 160});
+			case Quality_Archipelago: SetVariantColor({255, 150, 255, 160});
 		}
 		
 		text.AcceptInput("SetColor");
@@ -247,6 +262,7 @@ methodmap RF2_Item < CBaseEntity
 			case Quality_Collectors:	this.SetRenderColor(255, 100, 100, 100);
 			case Quality_Haunted, 
 				Quality_HauntedStrange:	this.SetRenderColor(125, 255, 255, 100);
+			case Quality_Archipelago: 	this.SetRenderColor(255, 150, 255, 100);
 		}
 	}
 	
@@ -277,10 +293,18 @@ static void OnCreate(RF2_Item item)
 static void OnSpawn(int entity)
 {
 	RF2_Item item = RF2_Item(entity);
-	item.KeyValue("model", g_szItemSprite[item.Type]);
+	int type = item.Type;
+	if (type == Item_RobotPart)
+	{
+		item.KeyValue("model", g_szRobotPartSprites[GetRandomInt(0, sizeof(g_szRobotPartSprites)-1)]);
+	}
+	else
+	{
+		item.KeyValue("model", g_szItemSprite[item.Type]);
+	}
+	
 	item.KeyValueFloat("scale", g_flItemSpriteScale[item.Type]);
 	item.InitRenderColor();
-	int type = item.Type;
 	if (GetItemQuality(type) == Quality_Unusual && g_iItemSpriteUnusualEffect[type] >= 0)
 	{
 		float pos[3];
@@ -467,7 +491,7 @@ bool PickupItem(int client, int forcedEnt=INVALID_ENT)
 		g_iPlayerItemLimit[survivorIndex] = 0;
 	}
 	
-	if (survivorIndex != -1) // might be a scavenger picking this up
+	if (survivorIndex != -1 && !g_bItemNoAddToInventory[type]) // might be a scavenger picking this up
 	{
 		// Strange items do not count towards the limit.
 		if (IsAtItemShareLimit(client) && !IsEquipmentItem(type) && (!dropped || !item.BelongsToPlayer(client, true)))
@@ -490,41 +514,33 @@ bool PickupItem(int client, int forcedEnt=INVALID_ENT)
 		g_bPlayerTookCollectorItem[client] = true;
 	}
 	
-	GiveItem(client, type, 1, true);
+	if (!g_bItemNoAddToInventory[type])
+	{
+		GiveItem(client, type, 1, true);
+	}
+	
+	#if defined ARCHIPELAGO
+	if (item.ArchipelagoID > 0)
+	{
+		AP_SendLocation(item.ArchipelagoID);
+	}
+	#endif
+	
 	RemoveEntity(item.index);
 	ShowItemDesc(client, type);
-	char qualityTag[32], itemName[128];
-	GetItemName(type, itemName, sizeof(itemName));
-	GetQualityColorTag(quality, qualityTag, sizeof(qualityTag));
 	if (survivorIndex != -1 && type == Item_HorrificHeadsplitter)
 	{
 		TriggerAchievement(client, ACHIEVEMENT_HEADSPLITTER);
 	}
 	
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (IsClientInGame(i) && !IsFakeClient(i) && !GetCookieBool(i, g_coDisableItemMessages))
-		{
-			if (IsEquipmentItem(type))
-			{
-				RF2_PrintToChat(i, "%t", GetClientTeam(client) == TEAM_ENEMY ? "PickupItemStrangeEnemy" : "PickupItemStrange", 
-					client, qualityTag, itemName);
-			}
-			else
-			{
-				RF2_PrintToChat(i, "%t", GetClientTeam(client) == TEAM_ENEMY ? "PickupItemEnemy" : "PickupItem", 
-					client, qualityTag, itemName, GetPlayerItemCount(client, type, true));
-			}
-		}
-	}
-	
+	ShowItemPickupMessage(client, type);
 	EmitSoundToAll(SND_ITEM_PICKUP, client);
 	if (survivorIndex != -1 && (!dropped || item.BelongsToPlayer(client) && client != item.Subject))
 	{
 		if (!dropped)
 			g_iTotalItemsFound++;
 		
-		if (!IsEquipmentItem(type))
+		if (!IsEquipmentItem(type) && !g_bItemNoAddToInventory[type])
 		{
 			if (quality == Quality_Unusual)
 			{
@@ -556,6 +572,32 @@ bool PickupItem(int client, int forcedEnt=INVALID_ENT)
 	
 	g_flPlayerTimeSinceLastItemPickup[client] = GetTickedTime();
 	return true;
+}
+
+void ShowItemPickupMessage(int client, int type, int onlyClient=-1)
+{
+	char qualityTag[64], itemName[128];
+	GetItemName(type, itemName, sizeof(itemName));
+	GetQualityColorTag(GetItemQuality(type), qualityTag, sizeof(qualityTag));
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsValidClient(onlyClient) && i != onlyClient)
+			continue;
+		
+		if (IsClientInGame(i) && !IsFakeClient(i) && !GetCookieBool(i, g_coDisableItemMessages))
+		{
+			if (IsEquipmentItem(type) || g_bItemNoAddToInventory[type])
+			{
+				RF2_PrintToChat(i, "%t", GetClientTeam(client) == TEAM_ENEMY ? "PickupItemStrangeEnemy" : "PickupItemStrange", 
+					client, qualityTag, itemName);
+			}
+			else
+			{
+				RF2_PrintToChat(i, "%t", GetClientTeam(client) == TEAM_ENEMY ? "PickupItemEnemy" : "PickupItem", 
+					client, qualityTag, itemName, GetPlayerItemCount(client, type, true));
+			}
+		}
+	}
 }
 
 static void Timer_ItemPickupTutorial(Handle timer, int client)

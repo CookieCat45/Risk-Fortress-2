@@ -255,6 +255,12 @@
         "en"        "{1}DISPOSABLE SENTRIES: {2}/{3}\n"
     }
     
+    "APItemsRemaining"
+	{
+		"#format"	"{1:s},{2:d},{3:d}"
+		"en"		"{1}AP Items Left: {2} ({3} Spawned)\n"
+	}
+    
     "CashBonus"
     {
         "#format"   "{1:s},{2:.1f}"
