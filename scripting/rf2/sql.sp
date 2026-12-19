@@ -144,21 +144,23 @@ static void Database_SetupItems(Database db, any data, int numQueries, DBResultS
 		return;
 	}
 
-	for (int i = 1; i < GetTotalItems(); i++)
+	// Items can be reloaded while the query runs; trust queryData, not GetTotalItems()
+	for (int i = 0; i < numQueries; i++)
 	{
-		if (results[i - 1] == null)
+		int item = queryData[i];
+		if (results[i] == null || item <= Item_Null || item >= GetTotalItems())
 		{
 			continue;
 		}
 		
-		if (results[i - 1].FetchRow())
+		if (results[i].FetchRow())
 		{
 			if (g_hObtainedItems[client] == null)
 			{
 				g_hObtainedItems[client] = new ArrayList(ByteCountToCells(64));
 			}
 			
-			g_hObtainedItems[client].PushString(g_szItemSectionName[i]);
+			g_hObtainedItems[client].PushString(g_szItemSectionName[item]);
 		}
 	}
 
@@ -289,6 +291,12 @@ void AddItemToSQL(int client, int item)
 		g_hObtainedItems[client] = new ArrayList(ByteCountToCells(64));
 	}
 	g_hObtainedItems[client].PushString(g_szItemSectionName[item]);
+}
+
+void CreateItemTablesIfConnected()
+{
+	if (g_hDataBase)
+		CreateItemTables();
 }
 
 void CreateItemTables()

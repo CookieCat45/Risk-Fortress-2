@@ -133,7 +133,7 @@ methodmap RF2_Object_Teleporter < RF2_Object_Base
 			return;
 		}
 		
-		int clients[MAX_SURVIVORS];
+		int clients[MAXPLAYERS];
 		int clientCount;
 		
 		for (int i = 1; i <= MaxClients; i++)
@@ -145,7 +145,7 @@ methodmap RF2_Object_Teleporter < RF2_Object_Base
 			{
 				clients[clientCount] = i;
 				clientCount++;
-				if (clientCount >= MAX_SURVIVORS)
+				if (clientCount >= MAXPLAYERS)
 				{
 					break;
 				}
@@ -765,7 +765,7 @@ public void OnNextStageVoteFinish(Menu menu, int numVotes, int numClients, const
 				vote.AddItem("No", "No");
 				vote.ExitButton = false;
 				
-				int clients[MAX_SURVIVORS];
+				int clients[MAXPLAYERS];
 				int clientCount;
 				for (int i = 1; i <= MaxClients; i++)
 				{
@@ -776,7 +776,7 @@ public void OnNextStageVoteFinish(Menu menu, int numVotes, int numClients, const
 					{
 						clients[clientCount] = i;
 						clientCount++;
-						if (clientCount >= MAX_SURVIVORS)
+						if (clientCount >= MAXPLAYERS)
 						{
 							break;
 						}

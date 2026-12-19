@@ -229,9 +229,10 @@ native int RF2_GetSurvivorLevel(int client);
  * @param client		Player index.
  * @param item			Item index.
  * @param allowMinions	If false, will always return 0 if the player is a minion.
+ * @param allowDead		If false, will always return 0 if the player is dead.
  * @return				Amount of the item, or -1 if item index is invalid.
  */
-native int RF2_GetPlayerItemAmount(int client, int item, bool allowMinions=false);
+native int RF2_GetPlayerItemAmount(int client, int item, bool allowMinions=false, bool allowDead=false);
 
 /**
  * Calculates an item modifier. Uses the formula N*M where N is the number of items and M is the item modifier.
@@ -349,6 +350,27 @@ native float RF2_GetItemProcCoeff(int item);
  * @return				Item quality.
  */
 native int RF2_GetItemQuality(int item);
+
+/**
+ * Gets the display name of the item, without color tags or unusual effect.
+ *
+ * @param item			Item index.
+ * @param buffer		Buffer to store the name.
+ * @param size			Size of the buffer.
+ * @param client		Client whose language to use, or LANG_SERVER.
+ * @return				Number of cells written.
+ */
+native int RF2_GetItemName(int item, char[] buffer, int size, int client=LANG_SERVER);
+
+/**
+ * Gets the item's config section name, a stable identifier across versions.
+ *
+ * @param item			Item index.
+ * @param buffer		Buffer to store the name.
+ * @param size			Size of the buffer.
+ * @return				Number of bytes written, or 0 if the item index is invalid.
+ */
+native int RF2_GetItemSectionName(int item, char[] buffer, int size);
 
 /**
  * Returns the total number of items that are currently loaded.
@@ -682,6 +704,31 @@ native float RF2_GetGlobalProcCoeff();
  */
 native void RF2_SetGlobalProcCoeff(float value);
 
+/**
+ * Checks if an item can drop from the item pool.
+ *
+ * @param item		Item index.
+ * @return True if the item is in the drop pool.
+ */
+native bool RF2_IsItemInDropPool(int item);
+
+/**
+ * Picks a random drop-pool item of a quality (falls back to Normal if none exist).
+ *
+ * @param quality		Item quality.
+ * @return Item index.
+ */
+native int RF2_GetRandomItem(int quality);
+
+/**
+ * Gives a Survivor enough XP to gain levels.
+ *
+ * @param client		Survivor client index.
+ * @param levels		Number of levels to gain.
+ * @noreturn
+ */
+native void RF2_LevelUpSurvivor(int client, int levels);
+
 /** 
  * Called when a player's fire rate is calculated
  * 
@@ -838,6 +885,8 @@ public void __pl_rf2_SetNTVOptional()
 	MarkNativeAsOptional("RF2_CalcItemMod_Hyperbolic");
 	MarkNativeAsOptional("RF2_CalcItemMod_Reciprocal");
 	MarkNativeAsOptional("RF2_GetItemMod");
+	MarkNativeAsOptional("RF2_GetItemName");
+	MarkNativeAsOptional("RF2_GetItemSectionName");
 	MarkNativeAsOptional("RF2_RandChanceInt");
 	MarkNativeAsOptional("RF2_RandChanceFloat");
 	MarkNativeAsOptional("RF2_RandChanceIntEx");
@@ -885,5 +934,8 @@ public void __pl_rf2_SetNTVOptional()
 	MarkNativeAsOptional("RF2_MakeSurvivor");
 	MarkNativeAsOptional("RF2_IsSurvivorIndexValid");
 	MarkNativeAsOptional("RF2_DoExplosionEffect");
+	MarkNativeAsOptional("RF2_IsItemInDropPool");
+	MarkNativeAsOptional("RF2_GetRandomItem");
+	MarkNativeAsOptional("RF2_LevelUpSurvivor");
 }
 #endif

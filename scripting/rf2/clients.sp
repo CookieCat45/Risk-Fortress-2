@@ -18,6 +18,7 @@ public const TFCond g_MannpowerRunes[] =
 void RefreshClient(int client, bool force=false)
 {
 	g_bPlayerViewingItemMenu[client] = false;
+	g_flCrateHoldStart[client] = 0.0;
 	g_bPlayerIsTeleporterBoss[client] = false;
 	g_bPlayerOpenedHelpMenu[client] = false;
 	g_bPlayerViewingItemDesc[client] = false;
@@ -250,6 +251,53 @@ int GetNearestPlayer(float pos[3], float minDist=-1.0, float maxDist=-1.0, int t
 	}
 
 	return nearestPlayer;
+}
+
+// Appends the names of humans still loading in
+void AppendLoadingPlayerNames(char[] buffer, int size)
+{
+	const int maxNames = 5;
+	char name[MAX_NAME_LENGTH];
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsLoadingPlayerAwaited(i))
+			continue;
+		
+		if (count < maxNames && GetClientName(i, name, sizeof(name)))
+		{
+			if (count == 0)
+				Format(buffer, size, "%s\n%t %s", buffer, "WaitingOn", name);
+			else
+				Format(buffer, size, "%s, %s", buffer, name);
+		}
+		
+		count++;
+	}
+	
+	if (count > maxNames)
+		Format(buffer, size, "%s %t", buffer, "WaitingOnMore", count - maxNames);
+}
+
+// Mid-run, only players with a saved inventory hold up the start
+bool IsLoadingPlayerAwaited(int client)
+{
+	if (!IsClientConnected(client) || IsClientInGame(client) || IsFakeClient(client))
+		return false;
+	
+	return !g_bGameInitialized || FindSavedInventoryIndex(client) != -1;
+}
+
+int GetAwaitedLoadingPlayers()
+{
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsLoadingPlayerAwaited(i))
+			count++;
+	}
+	
+	return count;
 }
 
 int GetTotalHumans(bool inGameOnly=true)
@@ -1795,7 +1843,8 @@ void PrintKeyHintText(int client, const char[] format, any ...)
 	BfWrite userMessage = view_as<BfWrite>(StartMessageOne("KeyHintText", client));
 	if (userMessage)
 	{
-		char buffer[256];
+		// Engine limit is 255 bytes: count byte + string + null
+		char buffer[254];
 		SetGlobalTransTarget(client);
 		VFormat(buffer, sizeof(buffer), format, 3);
 		
@@ -1899,7 +1948,7 @@ void OnPlayerEnterAFK(int client)
 
 bool ArePlayersConnecting()
 {
-	return GetTotalHumans(false) > GetTotalHumans(true);
+	return GetAwaitedLoadingPlayers() > 0;
 }
 
 bool IsValidClient(int client)

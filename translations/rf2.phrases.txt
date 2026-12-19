@@ -681,6 +681,21 @@
 		"en"		"!!! You are about to COMPLETELY EMPTY YOUR ENTIRE INVENTORY and give all of your items to other players !!!\nAre you absolutely sure you want to do this?"
 	}
 	
+	"ForfeitNotSurvivor"
+	{
+		"en"		"Only Survivors can forfeit their items."
+	}
+	
+	"ForfeitNoDropping"
+	{
+		"en"		"Items can't be dropped or forfeited on this map."
+	}
+	
+	"ForfeitNoRecipients"
+	{
+		"en"		"There are no other Survivors to give your items to."
+	}
+	
 	"ForfeitDisallowed"
 	{
 		"#format"	"{1:d}"
@@ -1086,6 +1101,11 @@
 		"en"		"rf2_extend_wait - Extends Waiting for Players time"
 	}
 	
+	"CmdSurvivorQueue"
+	{
+		"en"		"rf2_survivorqueue - Shows everyone's queue points for becoming a Survivor"
+	}
+	
 	"CmdDiscord"
 	{
 		"en"		"rf2_discord - Shows link to Risk Fortress 2 Discord in the chat"
@@ -1467,6 +1487,17 @@
 		"en"		"Choose an item first! (Call for Medic)"
 	}
 	
+	"HoldToOpenCrate"
+	{
+		"#format"	"{1:.1f}"
+		"en"		"Hold Call for Medic for {1}s to open, or hit it with your melee weapon."
+	}
+	
+	"OpeningCrate"
+	{
+		"en"		"Opening crate..."
+	}
+	
 	"ScavengerLordWarning"
 	{
 		"en"		"BEWARE!\nLord Scaventron is coming for you!"
@@ -1725,5 +1756,16 @@
 	"Tesla Coil"
 	{
 		"en"		"Tesla Coil"
+	}
+	
+	"HowFarTitle"
+	{
+		"en"		"Items by quality: {normal}Normal {genuine}Genuine {unusual}Unusual {collectors}Collector's {haunted}Haunted{default} (Scrap)"
+	}
+	
+	"ForgotItemHint"
+	{
+		"#format"	"{1:s}"
+		"en"		"Did you forget to pick up {1}?"
 	}
 }

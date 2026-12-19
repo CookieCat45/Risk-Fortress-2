@@ -864,6 +864,66 @@ public Action Hook_OnCrateHit(int entity, int &attacker, int &inflictor, float &
 	return Plugin_Continue;
 }
 
+void CrateHold_Start(int client, RF2_Object_Crate crate)
+{
+	g_iCrateHoldRef[client] = EntIndexToEntRef(crate.index);
+	g_flCrateHoldStart[client] = GetTickedTime();
+	PrintCenterText(client, "%t", "OpeningCrate");
+}
+
+void CrateHold_Think(int client)
+{
+	RF2_Object_Crate crate = RF2_Object_Crate(EntRefToEntIndex(g_iCrateHoldRef[client]));
+	if (!IsPlayerAlive(client) || !crate.IsValid() || !crate.Active)
+	{
+		g_flCrateHoldStart[client] = 0.0;
+		return;
+	}
+	
+	float eyePos[3], cratePos[3];
+	GetClientEyePosition(client, eyePos);
+	crate.GetAbsOrigin(cratePos);
+	if (GetVectorDistance(eyePos, cratePos, true) > sq(200.0))
+	{
+		g_flCrateHoldStart[client] = 0.0;
+		return;
+	}
+	
+	if (GetTickedTime() - g_flCrateHoldStart[client] < g_cvCrateHoldOpenTime.FloatValue)
+		return;
+	
+	g_flCrateHoldStart[client] = 0.0;
+	
+	int attacker = client, inflictor = client, damageType = DMG_MELEE, weapon = GetActiveWeapon(client);
+	float damage, damageForce[3], damagePosition[3];
+	Hook_OnCrateHit(crate.index, attacker, inflictor, damage, damageType, weapon, damageForce, damagePosition, 0);
+}
+
+void CrateHold_Release(int client)
+{
+	if (g_flCrateHoldStart[client] <= 0.0)
+		return;
+	
+	g_flCrateHoldStart[client] = 0.0;
+	g_flBlockMedicCall[client] = GetTickedTime() + 0.5;
+	RF2_Object_Crate crate = RF2_Object_Crate(EntRefToEntIndex(g_iCrateHoldRef[client]));
+	if (!crate.IsValid() || !crate.Active)
+		return;
+	
+	if (crate.Type == Crate_Multi && crate.OnInteractForward)
+	{
+		Action action;
+		Call_StartForward(crate.OnInteractForward);
+		Call_PushCell(client);
+		Call_PushCell(crate);
+		Call_Finish(action);
+	}
+	else
+	{
+		PrintCenterText(client, "%t", "HoldToOpenCrate", g_cvCrateHoldOpenTime.FloatValue);
+	}
+}
+
 static void Timer_UltraRareResponse(Handle timer, int client)
 {
 	if (!(client = GetClientOfUserId(client)))

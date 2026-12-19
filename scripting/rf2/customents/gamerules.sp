@@ -425,7 +425,8 @@ int SpawnObjects()
 	}
 	
 	// now spawn regular objects
-	int maxSurvivors = g_cvMaxSurvivors.IntValue;
+	// Formula is tuned for 8, larger caps would zero the object limit
+	int maxSurvivors = imin(g_cvMaxSurvivors.IntValue, MAX_SURVIVORS);
 	int survivorCount = RF2_GetSurvivorCount();
 	float playerMultiplier = 1.0 + (float((survivorCount-1)) * 0.85);
 	int spawnCount = RoundToFloor(g_cvObjectBaseCount.FloatValue * playerMultiplier) + RoundToFloor(g_flDifficultyCoeff / (g_cvSubDifficultyIncrement.FloatValue / 5.0));

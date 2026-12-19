@@ -3196,6 +3196,19 @@ bool PlayerHasItem(int client, int item, bool allowMinions=false, bool allowDead
 	return (GetPlayerItemCount(client, item, allowMinions, allowDead) > 0);
 }
 
+// Items held, excluding metals, keys and the Strange slot; optionally of one quality
+int GetPlayerTotalItems(int client, int quality=Quality_None)
+{
+	int total;
+	for (int i = 1; i < GetTotalItems(); i++)
+	{
+		if (!IsScrapItem(i) && !IsEquipmentItem(i) && (quality == Quality_None || GetItemQuality(i) == quality))
+			total += GetPlayerItemCount(client, i, true, true);
+	}
+	
+	return total;
+}
+
 bool IsScrapItem(int item)
 {
 	return item == Item_ScrapMetal || item == Item_ReclaimedMetal || item == Item_RefinedMetal || item == Item_HauntedKey;
@@ -3214,7 +3227,7 @@ int GetTotalItems()
 
 void AddItemToLogbook(int client, int item)
 {
-	if (item <= Item_Null || item >= Item_MaxValid || IsItemInLogbook(client, item))
+	if (item <= Item_Null || item >= GetTotalItems() || IsItemInLogbook(client, item))
 	{
 		return;
 	}
@@ -3236,7 +3249,7 @@ void AddItemToLogbook(int client, int item)
 
 bool IsItemInLogbook(int client, int item)
 {
-	if (item <= Item_Null || item >= Item_MaxValid || g_bItemExcludeFromLog[item] || GetItemLogSQL(client) == null)
+	if (item <= Item_Null || item >= GetTotalItems() || g_bItemExcludeFromLog[item] || GetItemLogSQL(client) == null)
 	{
 		return false;
 	}

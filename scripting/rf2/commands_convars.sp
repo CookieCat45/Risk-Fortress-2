@@ -37,6 +37,7 @@ void LoadCommandsAndCvars()
 	RegAdminCmd("rf2_testvote", Command_TestVote, ADMFLAG_ROOT);
 	
 	RegConsoleCmd("rf2_settings", Command_ClientSettings, "Configure your personal settings.");
+	RegConsoleCmd("rf2_howfar", Command_HowFar, "Compare item counts, share limits and metals between Survivors.");
 	RegConsoleCmd("rf2_items", Command_Items, "Opens the Survivor item management menu. TAB+E can be used to open this menu as well.");
 	RegConsoleCmd("rf2_endlevel", Command_EndLevel, "Starts the vote to end the level in Tank Destruction mode.");
 	RegConsoleCmd("rf2_reset_tutorial", Command_ResetTutorial, "Resets the tutorial.");
@@ -62,7 +63,7 @@ void LoadCommandsAndCvars()
 	CreateConVar("rf2_plugin_version", PLUGIN_VERSION, "Plugin version. Don't touch this please.", FCVAR_NOTIFY|FCVAR_DONTRECORD);
 	char buffer[8];
 	IntToString(MAX_SURVIVORS, buffer, sizeof(buffer));
-	g_cvMaxSurvivors = CreateConVar("rf2_max_survivors", buffer, "Max number of Survivors that can be in the game.", FCVAR_NOTIFY, true, 1.0, true, float(MAX_SURVIVORS));
+	g_cvMaxSurvivors = CreateConVar("rf2_max_survivors", buffer, "Max number of Survivors that can be in the game.", FCVAR_NOTIFY, true, 1.0, true, float(MAXPLAYERS-1));
 	g_cvMaxHumanPlayers = CreateConVar("rf2_human_player_limit", "8", "Max number of human players allowed in the server.", FCVAR_NOTIFY, true, 1.0, true, float(MaxClients));
 	g_cvGameResetTime = CreateConVar("rf2_max_wait_time", "600", "If the game has already began, amount of time in seconds to wait for players to join before restarting. 0 to disable.", FCVAR_NOTIFY);
 	g_cvAlwaysSkipWait = CreateConVar("rf2_always_skip_wait", "0", "If nonzero, always skip the Waiting For Players sequence. Great for singleplayer.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
@@ -149,6 +150,9 @@ void LoadCommandsAndCvars()
 	g_cvEnableGiantPainSounds = CreateConVar("rf2_enable_giant_pain_sounds", "0", "Enables giant robot pain voices", FCVAR_NOTIFY, true, 0.0);
 	IntToString(MaxClients, buffer, sizeof(buffer));
 	g_cvMaxBots = CreateConVar("rf2_max_bots", buffer, "Max number of bots allowed in the server", FCVAR_NOTIFY, true, 0.0);
+	g_cvCrateHoldOpenTime = CreateConVar("rf2_crate_hold_open_time", "0.0", "Seconds to hold Call for Medic on a crate to open it; tapping still cycles Multi-Crates. 0 to disable.", FCVAR_NOTIFY, true, 0.0);
+	g_cvItemForgetHintTime = CreateConVar("rf2_item_forget_hint_time", "30.0", "Seconds an item a player spawned can sit on the ground before they get a reminder to pick it up. 0 to disable.", FCVAR_NOTIFY, true, 0.0);
+	g_cvUnderworldAllSurvivors = CreateConVar("rf2_underworld_all_survivors", "0", "If nonzero, every player spawns as a Survivor in the Underworld, ignoring rf2_max_survivors.", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	
 	// Debug
 	RegAdminCmd("rf2_hiddenslot_test", Command_TestHiddenSlot, ADMFLAG_ROOT);
@@ -201,6 +205,7 @@ public Action Command_ReloadItems(int client, int args)
 	}
 	
 	LoadItems();
+	CreateItemTablesIfConnected();
 	RF2_ReplyToCommand(client, "%t", "ItemsReloaded");
 	return Plugin_Handled;
 }
@@ -821,7 +826,7 @@ public Action Command_SurvivorQueue(int client, int args)
 	players.SortCustom(SortSurvivorListByPoints2);
 	int player;
 	char info[16], display[256];
-	Menu menu = new Menu(Menu_SurvivorQueue, MENU_ACTIONS_DEFAULT|MenuAction_Display|MenuAction_DisplayItem);
+	Menu menu = new Menu(Menu_SurvivorQueue, MENU_ACTIONS_DEFAULT|MenuAction_Display);
 	for (int i = 0; i < players.Length; i++)
 	{
 		player = players.Get(i);
@@ -864,14 +869,6 @@ public int Menu_SurvivorQueue(Menu menu, MenuAction action, int param1, int para
 		case MenuAction_Display:
 		{
 			view_as<Panel>(param2).SetTitle(FormatR("%T", "SurvivorQueueTitle", param1));
-		}
-		case MenuAction_DisplayItem:
-		{
-			char display[64];
-			menu.GetItem(param2, "", 0, _, display, sizeof(display));
-			char buffer[256];
-			FormatEx(buffer, sizeof(buffer), "%T", display, param1);
-			return RedrawMenuItem(buffer);
 		}
 		case MenuAction_End:
 		{
@@ -1685,7 +1682,6 @@ void ShowItemMenu(int client, int inspectTarget=INVALID_ENT)
 	
 	int flags = target == inspectTarget ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
 	char qualityName[32];
-	GetQualityName(Quality_Strange, qualityName, sizeof(qualityName), client);
 	ArrayList items = GetSortedItemList(_, _, true, true);
 	int item;
 	for (int i = 0; i < items.Length; i++)
@@ -1696,14 +1692,14 @@ void ShowItemMenu(int client, int inspectTarget=INVALID_ENT)
 			itemCount++;
 			GetItemName(item, itemName, sizeof(itemName), false, client);
 			IntToString(item, info, sizeof(info));
-			
+			GetQualityName(GetItemQuality(item), qualityName, sizeof(qualityName), client);
 			if (IsEquipmentItem(item))
 			{
 				FormatEx(buffer, sizeof(buffer), "%s [%s]", itemName, qualityName);
 			}
 			else
 			{
-				FormatEx(buffer, sizeof(buffer), "%s [%i]", itemName, GetPlayerItemCount(target, item, true));
+				FormatEx(buffer, sizeof(buffer), "%s [%i] (%s)", itemName, GetPlayerItemCount(target, item, true), qualityName);
 			}
 			
 			menu.AddItem(info, buffer, flags);
@@ -1911,9 +1907,10 @@ public Action Command_MakeSurvivor(int client, int args)
 	}
 	
 	int redCount = GetPlayersOnTeam(TEAM_SURVIVOR, true); 
-	if (redCount >= MAX_SURVIVORS)
+	int maxSurvivors = imax(g_cvMaxSurvivors.IntValue, MAX_SURVIVORS);
+	if (redCount >= maxSurvivors)
 	{
-		RF2_ReplyToCommand(client, "%t", "HitMaxSurvivors", MAX_SURVIVORS);
+		RF2_ReplyToCommand(client, "%t", "HitMaxSurvivors", maxSurvivors);
 		return Plugin_Handled;
 	}
 	
@@ -1938,7 +1935,7 @@ public Action Command_MakeSurvivor(int client, int args)
 				continue;
 			}
 			
-			for (int index = 0; index < MAX_SURVIVORS; index++)
+			for (int index = 0; index < maxSurvivors; index++)
 			{
 				if (!IsSurvivorIndexValid(index))
 				{
@@ -2055,6 +2052,7 @@ void ShowCommandsList(int client)
 	SetGlobalTransTarget(client);
 	menu.SetTitle("%t", "CmdListTitle");
 	menu.AddItem("rf2_settings", FormatRSafe("%t", "CmdSettings"));
+	menu.AddItem("rf2_survivorqueue", FormatRSafe("%t", "CmdSurvivorQueue"));
 	menu.AddItem("rf2_achievements", FormatRSafe("%t", "CmdAchievements"));
 	menu.AddItem("rf2_skipwait", FormatRSafe("%t", "CmdSkipWait"));
 	menu.AddItem("rf2_extend_wait", FormatRSafe("%t", "CmdExtendWait"));
@@ -2151,6 +2149,67 @@ public int Menu_Tutorial(Menu menu, MenuAction action, int param1, int param2)
 	return 0;
 }
 
+public Action Command_HowFar(int client, int args)
+{
+	if (!g_bPluginEnabled)
+	{
+		RF2_ReplyToCommand(client, "%t", "PluginDisabled");
+		return Plugin_Handled;
+	}
+	
+	if (client == 0)
+	{
+		RF2_ReplyToCommand(client, "%t", "OnlyInGame");
+		return Plugin_Handled;
+	}
+	
+	ArrayList survivors = new ArrayList(2);
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsClientInGame(i) || !IsPlayerSurvivor(i, false))
+			continue;
+		
+		int row[2];
+		row[0] = GetPlayerTotalItems(i);
+		row[1] = i;
+		survivors.PushArray(row);
+	}
+	
+	if (survivors.Length == 0)
+	{
+		delete survivors;
+		RF2_ReplyToCommand(client, "%t", "CannotBeUsed");
+		return Plugin_Handled;
+	}
+	
+	survivors.SortCustom(SortHowFarRows);
+	RF2_PrintToChat(client, "%t", "HowFarTitle");
+	static const int qualities[] = {Quality_Normal, Quality_Genuine, Quality_Unusual, Quality_Collectors, Quality_Haunted};
+	char line[256], tag[32];
+	for (int r = 0; r < survivors.Length; r++)
+	{
+		int i = survivors.Get(r, 1);
+		FormatEx(line, sizeof(line), "%s%N:", i == client ? "{yellow}> {default}" : "", i);
+		for (int q = 0; q < sizeof(qualities); q++)
+		{
+			GetQualityColorTag(qualities[q], tag, sizeof(tag));
+			Format(line, sizeof(line), "%s %s%d", line, tag, GetPlayerTotalItems(i, qualities[q]));
+		}
+		
+		Format(line, sizeof(line), "%s{default} (%d)", line, GetPlayerItemCount(i, Item_ScrapMetal, true, true));
+		CPrintToChat(client, "%s", line);
+	}
+	
+	delete survivors;
+	return Plugin_Handled;
+}
+
+static int SortHowFarRows(int index1, int index2, ArrayList array, Handle hndl)
+{
+	int a = array.Get(index1, 0), b = array.Get(index2, 0);
+	return a == b ? 0 : (a > b ? -1 : 1);
+}
+
 public Action Command_ForfeitItems(int client, int args)
 {
 	if (!g_bPluginEnabled)
@@ -2171,9 +2230,21 @@ public Action Command_ForfeitItems(int client, int args)
 		return Plugin_Handled;
 	}
 	
-	if (g_bDisableItemDropping || !IsPlayerSurvivor(client, false) || IsSingleplayer(false) || GetPlayersOnTeam(TEAM_SURVIVOR) <= 1)
+	if (!IsPlayerSurvivor(client, false))
 	{
-		RF2_ReplyToCommand(client, "%t", "CannotBeUsed");
+		RF2_ReplyToCommand(client, "%t", "ForfeitNotSurvivor");
+		return Plugin_Handled;
+	}
+	
+	if (g_bDisableItemDropping)
+	{
+		RF2_ReplyToCommand(client, "%t", "ForfeitNoDropping");
+		return Plugin_Handled;
+	}
+	
+	if (IsSingleplayer(false) || GetPlayersOnTeam(TEAM_SURVIVOR) <= 1)
+	{
+		RF2_ReplyToCommand(client, "%t", "ForfeitNoRecipients");
 		return Plugin_Handled;
 	}
 	

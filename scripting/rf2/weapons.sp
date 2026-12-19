@@ -420,10 +420,10 @@ public void RF_ResetGiveItemBool()
 	g_bDisableGiveItemForward = false;
 }
 
-public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int index, int level, int quality, int entity)
+public void TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int index, int level, int quality, int entity)
 {
 	if (!g_bPluginEnabled || !IsValidEntity2(entity))
-		return 0;
+		return;
 	
 	if (index == 812 || index == 222 || index == 1121) // Make the Cleaver/Milk work with Whale Bone Charm
 	{
@@ -486,7 +486,7 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int index
 	
 	SetEntProp(entity, Prop_Send, "m_bValidatedAttachedEntity", true);
 	RequestFrame(RF_MeleeSmackHook, EntIndexToEntRef(entity));
-	return 0;
+	return;
 }
 
 public void RF_MeleeSmackHook(int entity)

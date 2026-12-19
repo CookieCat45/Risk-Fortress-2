@@ -2342,7 +2342,7 @@ public MRESReturn Detour_OnWeaponFired(DHookParam params)
 
 public MRESReturn DHook_IsAbleToSee(Address vision, DHookReturn returnVal, DHookParam params)
 {
-	int bot = view_as<IVision>(vision).GetBot().GetEntity();
+	int bot = view_as<IVision>(view_as<int>(vision)).GetBot().GetEntity();
 	if (!IsValidClient(bot))
 	{
 		return MRES_Ignored;
@@ -2369,7 +2369,7 @@ public MRESReturn DHook_IsAbleToSee(Address vision, DHookReturn returnVal, DHook
 		float eyePos[3];
 		GetClientEyePosition(bot, eyePos);
 		Handle trace = TR_TraceRayFilterEx(eyePos, pos, CONTENTS_SOLID|CONTENTS_MOVEABLE|CONTENTS_MIST|CONTENTS_IGNORE_NODRAW_OPAQUE, RayType_EndPoint, TraceFilter_BotSightFix);
-		returnVal.Value = !TR_DidHit(trace) && view_as<IVision>(vision).IsVisibleEntityNoticed(subject);
+		returnVal.Value = !TR_DidHit(trace) && view_as<IVision>(view_as<int>(vision)).IsVisibleEntityNoticed(subject);
 		delete trace;
 		GameRules_SetProp("m_bPlayingMannVsMachine", false);
 		return MRES_Supercede;
@@ -2381,7 +2381,7 @@ public MRESReturn DHook_IsAbleToSee(Address vision, DHookReturn returnVal, DHook
 public MRESReturn DHook_IsAbleToSeePost(Address vision, DHookReturn returnVal, DHookParam params)
 {
 	GameRules_SetProp("m_bPlayingMannVsMachine", false);
-	int bot = view_as<IVision>(vision).GetBot().GetEntity();
+	int bot = view_as<IVision>(view_as<int>(vision)).GetBot().GetEntity();
 	if (!IsValidClient(bot))
 	{
 		return MRES_Ignored;
@@ -2451,7 +2451,7 @@ public MRESReturn Detour_NextBotUpdate(Address bot)
 	{		
 		// Force some MvM specific behavior (not standing still vs sentries)
 		// Force Seek and Destroy behavior as well
-		int client = view_as<INextBot>(bot).GetEntity();
+		int client = view_as<INextBot>(view_as<int>(bot)).GetEntity();
 		if (!IsValidClient(client))
 		{
 			return MRES_Ignored;
@@ -2481,7 +2481,7 @@ public MRESReturn Detour_NextBotUpdatePost(Address bot)
 {
 	if (g_bPluginEnabled)
 	{
-		int client = view_as<INextBot>(bot).GetEntity();
+		int client = view_as<INextBot>(view_as<int>(bot)).GetEntity();
 		if (!IsValidClient(client))
 		{
 			return MRES_Ignored;

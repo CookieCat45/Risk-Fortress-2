@@ -906,12 +906,6 @@ stock float sq(float num)
 	return Pow(num, 2.0);
 }
 
-// not implemented by default -_-
-stock float operator%(float oper1, float oper2)
-{
-	return fmodf(oper1, oper2);
-}
-
 stock float fclamp(float val, float min, float max)
 {
 	if (val > max)

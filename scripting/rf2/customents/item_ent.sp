@@ -32,6 +32,8 @@ methodmap RF2_Item < CBaseEntity
 			.DefineEntityField("m_hOriginalItemOwner")
 			.DefineEntityField("m_hWorldTextEnt")
 			.DefineFloatField("m_flItemOwnTime")
+			.DefineFloatField("m_flItemSpawnTime")
+			.DefineBoolField("m_bForgetHintShown")
 		.EndDataMapDesc();
 		g_Factory.Install();
 	}
@@ -133,6 +135,51 @@ methodmap RF2_Item < CBaseEntity
 		{
 			this.SetPropFloat(Prop_Data, "m_flItemOwnTime", value);
 		}
+	}
+
+	property float SpawnTime
+	{
+		public get()
+		{
+			return this.GetPropFloat(Prop_Data, "m_flItemSpawnTime");
+		}
+
+		public set(float value)
+		{
+			this.SetPropFloat(Prop_Data, "m_flItemSpawnTime", value);
+		}
+	}
+
+	property bool ForgetHintShown
+	{
+		public get()
+		{
+			return asBool(this.GetProp(Prop_Data, "m_bForgetHintShown"));
+		}
+
+		public set(bool value)
+		{
+			this.SetProp(Prop_Data, "m_bForgetHintShown", value);
+		}
+	}
+
+	public void CheckForgetHint()
+	{
+		float delay = g_cvItemForgetHintTime.FloatValue;
+		if (delay <= 0.0 || this.ForgetHintShown || this.Dropped || GetGameTime() < this.SpawnTime + delay)
+			return;
+		
+		this.ForgetHintShown = true;
+		int client = this.OriginalOwner;
+		if (!IsValidClient(client) || IsFakeClient(client) || !IsPlayerSurvivor(client) || IsPlayerMinion(client))
+			return;
+		
+		char itemName[64];
+		GetItemName(this.Type, itemName, sizeof(itemName), false, client);
+		float pos[3];
+		this.GetAbsOrigin(pos);
+		pos[2] += 50.0;
+		ShowAnnotation(client, pos, "%t", 6.0, INVALID_ENT, this.index, "ForgotItemHint", itemName);
 	}
 
 	property int WorldText
@@ -295,6 +342,7 @@ RF2_Item SpawnItem(int type, const float pos[3], int spawner=INVALID_ENT, float 
 	RF2_Item item = RF2_Item(CreateEntityByName("rf2_item"));
 	item.Type = type;
 	item.OriginalOwner = spawner;
+	item.SpawnTime = GetGameTime();
 	item.Teleport(pos);
 	item.Spawn();
 	
@@ -340,6 +388,7 @@ public Action Timer_UpdateItems(Handle timer)
 	while ((entity = FindEntityByClassname(entity, "rf2_item")) != INVALID_ENT)
 	{
 		item = RF2_Item(entity);
+		item.CheckForgetHint();
 		if (validItem[item.index])
 		{
 			GetEntityRenderColor(item.index, color[0], color[1], color[2], color[3]);

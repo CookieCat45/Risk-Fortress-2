@@ -3,49 +3,90 @@
 
 enum struct VScriptCmd
 {
-    char Code[8192];
+    // SP2 permits at most 4096 bytes in each flat enum-struct field.
+    char CodeFirst[4096];
+    char CodeRest[4096];
+
+    void GetCode(char[] buffer, int size)
+    {
+        int i;
+        while (i < sizeof(this.CodeFirst) && i < size - 1)
+        {
+            buffer[i] = this.CodeFirst[i];
+            if (!buffer[i])
+                return;
+            i++;
+        }
+        if (i == sizeof(this.CodeFirst))
+            strcopy(buffer[i], size - i, this.CodeRest);
+        else
+            buffer[i] = 0;
+    }
     void Append(const char[] str)
     {
-        StrCat(this.Code, sizeof(this.Code), str);
+        static char code[8192];
+        this.GetCode(code, sizeof(code));
+        StrCat(code, sizeof(code), str);
+        for (int i; i < sizeof(this.CodeFirst); i++)
+        {
+            this.CodeFirst[i] = code[i];
+            if (!code[i])
+            {
+                this.CodeRest[0] = 0;
+                return;
+            }
+        }
+        strcopy(this.CodeRest, sizeof(this.CodeRest), code[4096]);
     }
     
     void Clear()
     {
-        this.Code = "";
+        this.CodeFirst[0] = 0;
+        this.CodeRest[0] = 0;
     }
     
     void Run(int entity)
     {
+        static char code[8192];
+        this.GetCode(code, sizeof(code));
         static char str[8192];
-        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())%s", this.Code);
+        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())%s", code);
         RunScriptCode(entity, str);
     }
     
     int Run_ReturnInt(int entity)
     {
+        static char code[8192];
+        this.GetCode(code, sizeof(code));
         static char str[8192];
-        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", this.Code);
+        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", code);
         return RunScriptCode_ReturnInt(entity, str);
     }
     
     float Run_ReturnFloat(int entity)
     {
+        static char code[8192];
+        this.GetCode(code, sizeof(code));
         static char str[8192];
-        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", this.Code);
+        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", code);
         return RunScriptCode_ReturnFloat(entity, str);
     }
     
     int Run_ReturnString(int entity, char[] buffer, int size)
     {
+        static char code[8192];
+        this.GetCode(code, sizeof(code));
         static char str[8192];
-        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", this.Code);
+        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", code);
         return RunScriptCode_ReturnString(entity, str, buffer, size);
     }
     
     void Run_ReturnVector(int entity, float buffer[3])
     {
+        static char code[8192];
+        this.GetCode(code, sizeof(code));
         static char str[8192];
-        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", this.Code);
+        FormatEx(str, sizeof(str), "if(self!=null && self.IsValid())NetProps.SetPropString(activator, `m_iszMessage`, %s.tostring())", code);
         RunScriptCode_ReturnVector(entity, str, buffer);
     }
 }
